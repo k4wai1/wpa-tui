@@ -67,7 +67,7 @@ testdata/fixtures/
 - **Interfaz `Locker`**: `Acquire(ctx, name) (Release, error)`.
 - **Interfaz `ServiceManager`**: `Status`, `Start`, `Stop`, `Restart`, `WaitReady`.
 - **Interfaz `ConfigStore`**: `Read`, `Preview`, `ApplyAtomic`, `Backup`, `Restore`, `Validate`.
-- **Métodos del Backend**: los de 001–004 y 006; `Detect`, `Capabilities`, `PreviewConfigChanges`, `Snapshot`, `RestoreSnapshot`.
+- **Métodos del Backend**: los de 001–004 y 006; `Detect`, `Capabilities`, `PreviewConfigChanges`, `Snapshot`, `RestoreSnapshot`, `PendingSnapshot`, `CompletePending` (obligatorio en el contrato; native y fake lo implementan).
 - **Errores**: `docs/error-catalog.md` completo (`E001`–`E019`).
 - **Archivos y rutas**: `/etc/wpa_supplicant/…`, `/etc/dhcpcd.conf`, `/etc/hostname`, `/var/lib/wpa-tui/{networks.json,backups/}`, `$XDG_STATE_HOME/wpa-tui/{pending-op.json,snapshots/}` (fallback `~/.local/state/wpa-tui/`), `/run/wpa-tui/{lock,*.tmp}`, `/run/wpa_supplicant/`.
 

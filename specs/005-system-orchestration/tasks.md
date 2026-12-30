@@ -40,6 +40,7 @@
 ## Fase 5 — Integración
 
 - [ ] T019 Cablear el backend nativo con 002 (escaneo), 003 (conexión), 004 (perfiles) y 006 (diagnóstico).
+- [ ] T023 Hacer `CompletePending` obligatorio en el contrato `Backend` (implementado por native y fake) y cubrir con test que un error al completar revierte la conexión y que tras completar el siguiente arranque no ofrece ni restaura. Implementado; pendiente QA manual real.
 - [ ] T020 [P] Documentar herramientas, rutas, bloques gestionados y matriz de servicios en `docs/backends.md`.
 - [ ] T021 [P] Documentar el catálogo de errores completo en `docs/error-catalog.md`.
 
@@ -54,8 +55,8 @@
 - T004–T010 dependen de T001–T003.
 - T011–T014 dependen de T004–T006.
 - T015–T018 dependen de T007 y T011–T014.
-- T019 depende de T015–T018.
-- T022 depende de T019–T021.
+- T019 depende de T015–T018; T023 depende de T012 y T019.
+- T022 depende de T019–T021 y T023.
 
 ## Trazabilidad
 
@@ -65,7 +66,7 @@
 | FR-005, FR-017 | T004, T005, T011 |
 | FR-006, FR-007 | T009, T012 |
 | FR-008, FR-009, FR-010 | T007, T015, T016, T017 |
-| FR-011, FR-012, FR-020 | T006, T013 |
+| FR-011, FR-012, FR-020 | T006, T013, T023 |
 | FR-013, FR-014, FR-015 | T018 |
 | FR-016 | T012 |
 | FR-018, FR-021 | T010, T013 |

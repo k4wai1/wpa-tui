@@ -14,7 +14,7 @@
 
 ## Fase 2 — Pruebas
 
-- [ ] T003 [P] Tests de flags: válidos, inválidos, desconocidos, `--help` y `--version`.
+- [ ] T003 [P] Tests de flags: válidos, inválidos, desconocidos, `--help`, `--version` y `--no-tui`. Implementado; pendiente QA manual real.
 - [ ] T004 [P] Tests de precedencia flags > entorno > TOML > defaults para cada campo.
 - [ ] T005 [P] Tests de TOML: claves desconocidas, valores inválidos, archivo ausente y corrupto.
 - [ ] T006 [P] Tests de `Save` atómico y round-trip.
@@ -24,7 +24,7 @@
 ## Fase 3 — Core
 
 - [ ] T009 Implementar `internal/config/load.go`, `save.go` y `toml.go`.
-- [ ] T010 Implementar `cmd/wpa-tui/main.go` con parseo de flags, modos (`--help`, `--version`, `--export-diagnostics`, TUI) y captura de señales.
+- [ ] T010 Implementar `cmd/wpa-tui/main.go` con parseo de flags, modos (`--help`, `--version`, `--export-diagnostics`, `--no-tui`, TUI), detección de TTY y captura de señales; en no interactivo solo se reporta la operación pendiente por `stderr` sin mutar. Implementado; pendiente QA manual real.
 - [ ] T011 Implementar validación al arrancar y avisos por claves desconocidas/valores inválidos.
 
 ## Fase 4 — UI
@@ -34,7 +34,7 @@
 
 ## Fase 5 — Integración
 
-- [ ] T014 Conectar `--export-diagnostics` con el motor de diagnóstico de 006.
+- [ ] T014 Conectar `--export-diagnostics` con el motor de diagnóstico de 006 y reportar la operación pendiente por `stderr` sin ofrecerla, aplicarla ni limpiarla. Implementado; pendiente QA manual real.
 - [ ] T015 [P] Documentar flags, variables, TOML, rutas, códigos de salida y privacidad en `README.md` y `docs/architecture.md`.
 - [ ] T016 [P] Documentar comandos de build/test y checklist en `AGENTS.md`; verificar build amd64/arm64 con ldflags.
 

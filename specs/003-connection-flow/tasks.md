@@ -17,7 +17,7 @@
 - [ ] T003 [P] Tests de validación de credenciales por seguridad (Open, WEP, PSK, SAE, Enterprise).
 - [ ] T004 [P] Tests de redacción: ningún formateo/log de `Credentials` expone secretos.
 - [ ] T005 [P] Tests del pipeline con backend falso: éxito por cada seguridad y fallo/timeout en cada etapa.
-- [ ] T006 [P] Tests de rollback: cancelar/fallar en cada etapa restaura archivos y estado previo.
+- [ ] T006 [P] Tests de rollback: cancelar/fallar en cada etapa restaura archivos y estado previo; incluye `CompletePending` en éxito y error (si falla al completar se revierte). Implementado; pendiente validación del coordinador.
 - [ ] T007 [P] Tests de verificación: `Connected`, `No internet access`, `No DNS`, `No gateway`, `Captive portal detected`.
 - [ ] T008 [P] Tests golden del asistente de credenciales, vista de progreso y pantalla de resultado.
 
@@ -25,7 +25,7 @@
 
 - [ ] T009 Implementar `internal/connect/pipeline.go` con etapas, timeouts, reintentos, eventos y cancelación.
 - [ ] T010 Implementar etapas `preflight`, `prepare`, `authenticate`, `address`, `resolve` y `verify`.
-- [ ] T011 Implementar `internal/connect/rollback.go` con snapshot y restauración verificable.
+- [ ] T011 Implementar `internal/connect/rollback.go` con snapshot y restauración verificable; `doneOperation` invoca `CompletePending` (contrato `Backend`) al completar con éxito. Implementado; pendiente QA manual real.
 - [ ] T012 Integrar remediaciones de 006 en las etapas (política ask/safe-auto/off).
 
 ## Fase 4 — UI
@@ -46,7 +46,7 @@
 ## Fase 6 — QA
 
 - [ ] T022 QA manual: conectar a red WPA2, WPA3, abierta y oculta; contraseña incorrecta; cancelar a mitad; desconectar; comprobar verificación y portal si aplica. Anotar entorno y resultado.
-  - **QA pendiente**: No ejecutado para no alterar la red, el hostname, la configuración o los servicios del sistema anfitrión; requiere QA manual aislado.
+  - **QA pendiente**: No ejecutado para no alterar la red, el hostname, la configuración o los servicios del sistema anfitrión; requiere QA manual aislado. Tampoco se probó en hardware real el crash a mitad de conexión con oferta de restauración al siguiente arranque.
 
 ## Dependencias
 

@@ -96,7 +96,7 @@ static domain_name_servers=198.51.100.1 203.0.113.1
 - `/var/lib/wpa-tui/backups/`: copias con retención de las últimas 5 por archivo.
 - `/run/wpa-tui/lock`: lock de operación mutante.
 - `$XDG_STATE_HOME/wpa-tui/pending-op.json` (fallback `~/.local/state/wpa-tui/pending-op.json`): manifiesto de operación pendiente, con permisos `0600`. Solo contiene metadatos (id, estado, snapshot asociado y marcas de tiempo); nunca configuración ni credenciales. La ruta se resuelve en `config.DefaultStateDir(env)` y se inyecta en `native.Options.RecoveryDir` y en `recovery.Store`.
-- `$XDG_STATE_HOME/wpa-tui/snapshots/<id>/`: payload y metadatos del snapshot, junto al manifiesto. Los archivos pueden contener secretos y usan permisos `0600` (directorio `0700`). `internal/recovery` los lee al arrancar; al restaurar o completar una operación se eliminan.
+- `$XDG_STATE_HOME/wpa-tui/snapshots/<id>/`: payload y metadatos del snapshot, junto al manifiesto. Los archivos pueden contener secretos (`psk=`), usan permisos `0600` (directorio `0700`) y nunca se copian a logs, errores, manifiesto ni oferta. `internal/recovery` los lee al arrancar para preparar la oferta; solo se aplican tras confirmación explícita y se eliminan al restaurar o al limpiar una operación completada. `Decline` no los borra.
 - Las copias de seguridad de configuración (`/var/lib/wpa-tui/backups/`) y `networks.json` no cambian de ubicación en esta iteración.
 
 ## 5. Servicios e init systems

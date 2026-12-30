@@ -111,7 +111,12 @@ Pantallas y modales superpuestos: ayuda (`?`), confirmación, credenciales, edit
 
 ### 4.3 Diálogos modales
 
-- **Confirmación**: título, consecuencia explícita, dos opciones (`Cancel` preseleccionado y la acción); `Esc` cancela; `Tab`/flechas mueven el foco; `Enter` solo actúa sobre la opción enfocada.
+- **Confirmación**: título, consecuencia explícita, dos opciones (`Cancel` preseleccionado y la acción); `Esc` cancela; `Tab`/flechas mueven el foco; `Enter` solo actúa sobre la opción enfocada. El componente compartido es `internal/ui.ConfirmDialog`; la confirmación de remediaciones disruptivas/destructivas del pipeline y la oferta de restauración lo usan ambos.
+- **Restauración de operación pendiente (al arrancar)**: modal `Restore interrupted operation?` con:
+  - Resumen visible: operación, fecha/hora UTC de inicio, severidad (`disruptive` si se restaura un snapshot; `safe` si es la remediación `E006/1` sin snapshot), archivos afectados como rutas legibles (nunca contenido ni secretos) y acción propuesta.
+  - Acciones: **Decline** (foco por defecto; no muta nada, conserva `pending-op.json` y el snapshot y la oferta se repite en el siguiente arranque), **Restore** (confirmación explícita; aplica el snapshot o la remediación segura y limpia el pendiente) y **Details** / **Hide details** (explicación ampliada).
+  - Teclado: `Tab`/flechas mueven el foco; `Enter` activa la opción enfocada; `Esc` equivale a Decline; `?` abre la ayuda contextual y al cerrarla (`Esc`/`Enter`) vuelve a la oferta sin resolverla.
+  - Accesibilidad: sin dependencia del color (el foco se marca con `>` y el texto indica severidad y acción); a 80×24 se muestra completo; a 60×18 el cuerpo se ajusta con wrap y la barra de ayuda se mantiene. Mientras haya una oferta pendiente (visible o rechazada) o un manifiesto inválido (`WPA-TUI-E019`), intentar conectar muestra `Pending operation unresolved` y no inicia el pipeline.
 - **Credenciales**: campos ocultos con `Ctrl+R` para revelar/ocultar; validación al confirmar; `Tab` entre campos; `Ctrl+A` abre Advanced settings; `Enter` confirma si es válido; `Esc` cancela el flujo. El reintento automático mediante `CredentialRetry` no está cableado en `startConnect`, aunque el pipeline y la pantalla tienen lógica de reintento.
 - **Progreso**: lista de etapas con estado, spinner, tiempo transcurrido, reparaciones; `Esc`/`Ctrl+C` solicita cancelar (confirmación si ya se ha mutado configuración).
 - **Diff/vista previa**: muestra cambios en archivos del sistema antes de aplicar; `Enter` aplica, `Esc` cancela.

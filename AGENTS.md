@@ -46,7 +46,7 @@ CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=dev -X main.com
   - `internal/ui/` — tema, estilos, layout y componentes.
   - `internal/connect/` — pipeline de conexión, etapas, rollback.
   - `internal/diag/` — catálogo de errores, checks, remediación, informes.
-  - `internal/recovery/` — `pending-op.json`/`snapshots/` atómicos en `$XDG_STATE_HOME/wpa-tui/` (fallback `~/.local/state/wpa-tui/`) y `RestoreOnStartup` bajo lock.
+  - `internal/recovery/` — `pending-op.json`/`snapshots/` atómicos en `$XDG_STATE_HOME/wpa-tui/` (fallback `~/.local/state/wpa-tui/`), `InspectOnStartup` (solo oferta) y `Apply`/`Decline` bajo lock; nunca restaura en silencio.
   - `internal/backend/` — interfaz `Backend`, modelos, errores y `Runner`.
   - `internal/backend/native/` — implementación Linux/Void, runner, lock, configstore, servicios y snapshots.
   - `internal/backend/fake/` — backend y runner deterministas para tests.
