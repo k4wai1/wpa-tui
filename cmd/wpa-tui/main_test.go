@@ -12,8 +12,10 @@ import (
 
 	"github.com/k4wai1/wpa-tui/internal/app"
 	"github.com/k4wai1/wpa-tui/internal/backend"
+	"github.com/k4wai1/wpa-tui/internal/backend/fake"
 	"github.com/k4wai1/wpa-tui/internal/config"
 	"github.com/k4wai1/wpa-tui/internal/logging"
+	"github.com/k4wai1/wpa-tui/internal/recovery"
 )
 
 type stubBackend struct {
@@ -37,10 +39,15 @@ func (b *stubBackend) Diagnose(context.Context, bool) ([]backend.HealthCheck, er
 func (b *stubBackend) Logs(context.Context) ([]backend.LogEntry, error) {
 	return []backend.LogEntry{{Time: time.Unix(0, 0), Level: "info", Message: "password=SI_SECRET_TOKEN_K9W32RXG"}}, nil
 }
+func (b *stubBackend) PendingSnapshot(context.Context) (backend.Snapshot, bool, error) {
+	return backend.Snapshot{}, false, nil
+}
+func (b *stubBackend) ApplyRemedy(context.Context, string, int) error          { return nil }
+func (b *stubBackend) RestoreSnapshot(context.Context, backend.Snapshot) error { return nil }
 
 func TestExitCodes(t *testing.T) {
 	okFactory := func(config.Config) (backend.Backend, error) { return &stubBackend{}, nil }
-	okTUI := func(backend.Backend, config.Config, *logging.Logger, string) error { return nil }
+	okTUI := func(backend.Backend, config.Config, *logging.Logger, string, startupRecovery) error { return nil }
 	tests := []struct {
 		name    string
 		args    []string
@@ -49,13 +56,17 @@ func TestExitCodes(t *testing.T) {
 		want    int
 	}{
 		{name: "success", factory: okFactory, tui: okTUI, want: exitOK},
-		{name: "generic", factory: okFactory, tui: func(backend.Backend, config.Config, *logging.Logger, string) error { return errors.New("failed") }, want: exitError},
+		{name: "generic", factory: okFactory, tui: func(backend.Backend, config.Config, *logging.Logger, string, startupRecovery) error {
+			return errors.New("failed")
+		}, want: exitError},
 		{name: "usage", args: []string{"--bad"}, factory: okFactory, tui: okTUI, want: exitUsage},
 		{name: "backend", factory: func(config.Config) (backend.Backend, error) { return nil, errors.New("missing") }, tui: okTUI, want: exitBackend},
-		{name: "permission", factory: okFactory, tui: func(backend.Backend, config.Config, *logging.Logger, string) error {
+		{name: "permission", factory: okFactory, tui: func(backend.Backend, config.Config, *logging.Logger, string, startupRecovery) error {
 			return backend.ErrPermissionDenied
 		}, want: exitPermission},
-		{name: "canceled", factory: okFactory, tui: func(backend.Backend, config.Config, *logging.Logger, string) error { return context.Canceled }, want: exitCanceled},
+		{name: "canceled", factory: okFactory, tui: func(backend.Backend, config.Config, *logging.Logger, string, startupRecovery) error {
+			return context.Canceled
+		}, want: exitCanceled},
 		{name: "export", args: []string{"--export-diagnostics", filepath.Join(t.TempDir(), "report.txt")}, factory: func(config.Config) (backend.Backend, error) {
 			return &stubBackend{diagnoseErr: errors.New("failed")}, nil
 		}, tui: okTUI, want: exitDiagnostics},
@@ -79,7 +90,7 @@ func TestDefaultConfigPathIsPassedToTUI(t *testing.T) {
 	env := map[string]string{"HOME": t.TempDir()}
 	gotPath := ""
 	factory := func(config.Config) (backend.Backend, error) { return &stubBackend{}, nil }
-	tui := func(_ backend.Backend, _ config.Config, _ *logging.Logger, path string) error {
+	tui := func(_ backend.Backend, _ config.Config, _ *logging.Logger, path string, _ startupRecovery) error {
 		gotPath = path
 		return nil
 	}
@@ -119,7 +130,7 @@ func TestInteractiveReportExporter(t *testing.T) {
 
 func TestHelpVersionAndExport(t *testing.T) {
 	factory := func(config.Config) (backend.Backend, error) { return &stubBackend{}, nil }
-	tui := func(backend.Backend, config.Config, *logging.Logger, string) error {
+	tui := func(backend.Backend, config.Config, *logging.Logger, string, startupRecovery) error {
 		t.Fatal("TUI should not start")
 		return nil
 	}
@@ -149,5 +160,67 @@ func TestHelpVersionAndExport(t *testing.T) {
 	}
 	if info.Mode().Perm() != 0o600 {
 		t.Fatalf("report mode %o", info.Mode().Perm())
+	}
+}
+
+func TestRunWithDepsRunsStartupRecoveryBeforeTUI(t *testing.T) {
+	stateHome := t.TempDir()
+	env := map[string]string{"XDG_STATE_HOME": stateHome, "HOME": t.TempDir()}
+	store := recovery.NewStore(filepath.Join(stateHome, "wpa-tui"))
+	if err := store.SavePendingOp(recovery.PendingOp{
+		ID: "completed-op", Status: recovery.StatusCompleted, CreatedAt: time.Unix(1700000000, 0).UTC(),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	b := fake.New()
+	factory := func(config.Config) (backend.Backend, error) { return b, nil }
+	var got startupRecovery
+	tui := func(_ backend.Backend, _ config.Config, _ *logging.Logger, _ string, startup startupRecovery) error {
+		got = startup
+		return nil
+	}
+	if code := runWithDeps(nil, env, io.Discard, io.Discard, factory, tui); code != exitOK {
+		t.Fatalf("exit code = %d", code)
+	}
+	if got.Err != nil || got.Result == nil || got.Result.Outcome != recovery.OutcomeCompleted {
+		t.Fatalf("startup recovery = %+v, err=%v", got.Result, got.Err)
+	}
+	if _, exists, err := store.LoadPendingOp(); err != nil || exists {
+		t.Fatalf("completed manifest was not cleaned: exists=%v err=%v", exists, err)
+	}
+}
+
+func TestRunStartupRecoveryRestoresSnapshotFromXDGStateDir(t *testing.T) {
+	stateHome := t.TempDir()
+	env := map[string]string{"XDG_STATE_HOME": stateHome, "HOME": t.TempDir()}
+	store := recovery.NewStore(filepath.Join(stateHome, "wpa-tui"))
+	snapshot := backend.Snapshot{
+		ID: "op-1", CreatedAt: time.Unix(1700000000, 0).UTC(), Pending: true,
+		Files: map[string][]byte{"/etc/wpa_supplicant.conf": []byte("network={}\n")},
+		State: backend.ConnectionState{Status: backend.ConnectionConnected, SSID: "Example"},
+	}
+	if err := store.SaveSnapshot(snapshot); err != nil {
+		t.Fatal(err)
+	}
+	b := fake.New()
+	b.PendingValue = &snapshot
+	logger := logging.New(logging.LevelError)
+	defer logger.Close()
+
+	startup := runStartupRecovery(b, env, config.Defaults(), logger)
+	if startup.Err != nil || startup.Result == nil || startup.Result.Outcome != recovery.OutcomeRestored {
+		t.Fatalf("startup recovery = %+v, err=%v", startup.Result, startup.Err)
+	}
+	restores := 0
+	for _, call := range b.Calls {
+		if call.Method == "RestoreSnapshot" {
+			restores++
+		}
+	}
+	if restores != 1 {
+		t.Fatalf("RestoreSnapshot calls = %d, want 1", restores)
+	}
+	if _, exists, err := store.LoadPendingOp(); err != nil || exists {
+		t.Fatalf("manifest was not cleaned: exists=%v err=%v", exists, err)
 	}
 }

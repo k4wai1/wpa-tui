@@ -8,15 +8,15 @@ import (
 	"time"
 )
 
-// TestCatalogComplete verifies every code E001-E018 exists, is unique, and has
+// TestCatalogComplete verifies every code E001-E019 exists, is unique, and has
 // complete metadata (FR-003, FR-004).
 func TestCatalogComplete(t *testing.T) {
 	all := All()
-	if len(all) != 18 {
-		t.Fatalf("expected 18 catalog entries, got %d", len(all))
+	if len(all) != 19 {
+		t.Fatalf("expected 19 catalog entries, got %d", len(all))
 	}
 	seen := make(map[string]bool)
-	for i := 1; i <= 18; i++ {
+	for i := 1; i <= 19; i++ {
 		want := fmt.Sprintf("WPA-TUI-E%03d", i)
 		spec, ok := Lookup(want)
 		if !ok {
@@ -70,7 +70,7 @@ func TestCatalogSeverities(t *testing.T) {
 		"WPA-TUI-E011": SeverityWarning, "WPA-TUI-E012": SeverityWarning,
 		"WPA-TUI-E013": SeverityInfo, "WPA-TUI-E014": SeverityWarning,
 		"WPA-TUI-E015": SeverityError, "WPA-TUI-E016": SeverityError,
-		"WPA-TUI-E017": SeverityError, "WPA-TUI-E018": SeverityError,
+		"WPA-TUI-E017": SeverityError, "WPA-TUI-E018": SeverityError, "WPA-TUI-E019": SeverityError,
 	}
 	for code, sev := range want {
 		spec, ok := Lookup(code)
@@ -88,7 +88,7 @@ func TestCatalogSeverities(t *testing.T) {
 // docs mark as having no automatic remedy indeed have none (FR-004, FR-005).
 func TestCatalogRemedyClassification(t *testing.T) {
 	// Codes with no automatic remedy (guided/physical actions only).
-	for _, code := range []string{"E002", "E003", "E013", "E015", "E016", "E018"} {
+	for _, code := range []string{"E002", "E003", "E013", "E015", "E016", "E018", "E019"} {
 		spec, _ := Lookup(code)
 		if len(spec.Remedies) != 0 {
 			t.Errorf("%s should have no automatic remedies, got %d", code, len(spec.Remedies))
@@ -148,11 +148,11 @@ func TestCatalogNeedsConfirmation(t *testing.T) {
 	}
 }
 
-// TestEveryCodeExercised runs every code E001-E018 through lookup, validation
+// TestEveryCodeExercised runs every code E001-E019 through lookup, validation
 // and the remediation engine so no catalog entry is dead (FR-003/FR-004 and the
 // spec-006 acceptance criterion that each code has a classification test).
 func TestEveryCodeExercised(t *testing.T) {
-	for i := 1; i <= 18; i++ {
+	for i := 1; i <= 19; i++ {
 		code := fmt.Sprintf("E%03d", i)
 		spec, ok := Lookup(code)
 		if !ok {
