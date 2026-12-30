@@ -91,7 +91,7 @@ func TestPipelineSuccessSecurityMatrix(t *testing.T) {
 					t.Errorf("stage %s has incomplete timestamps", stage.Name)
 				}
 			}
-			wantCalls := []string{"Preflight", "Snapshot", "Prepare", "Authenticate", "Address", "Resolve/Routes", "Verify", "Done"}
+			wantCalls := []string{"Preflight", "Snapshot", "Prepare", "Authenticate", "Address", "Resolve/Routes", "Verify", "Done", "CompletePending"}
 			if got := fake.callNames(); !reflect.DeepEqual(got, wantCalls) {
 				t.Fatalf("calls = %v, want %v", got, wantCalls)
 			}

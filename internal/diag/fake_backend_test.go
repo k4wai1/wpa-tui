@@ -138,6 +138,14 @@ func (f *fakeBackend) PendingSnapshot(context.Context) (backend.Snapshot, bool, 
 	return f.pendingSnap, f.hasPending, f.pendingErr
 }
 
+func (f *fakeBackend) CompletePending(context.Context, string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.hasPending = false
+	f.pendingSnap = backend.Snapshot{}
+	return nil
+}
+
 func (f *fakeBackend) Diagnose(context.Context, bool) ([]backend.HealthCheck, error) {
 	return nil, nil
 }

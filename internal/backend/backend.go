@@ -45,6 +45,7 @@ type Backend interface {
 	Snapshot(context.Context) (Snapshot, error)
 	RestoreSnapshot(context.Context, Snapshot) error
 	PendingSnapshot(context.Context) (Snapshot, bool, error)
+	CompletePending(context.Context, string) error
 
 	Diagnose(context.Context, bool) ([]HealthCheck, error)
 	ApplyRemedy(context.Context, string, int) error

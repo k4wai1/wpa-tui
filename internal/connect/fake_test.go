@@ -24,6 +24,7 @@ type fakeBackend struct {
 	state          backend.ConnectionState
 	snapshot       backend.Snapshot
 	restoreErr     error
+	completeErr    error
 	restoreState   *backend.ConnectionState
 	restored       []backend.Snapshot
 	remedyErr      error
@@ -246,6 +247,18 @@ func (f *fakeBackend) RestoreSnapshot(ctx context.Context, snapshot backend.Snap
 }
 func (f *fakeBackend) PendingSnapshot(context.Context) (backend.Snapshot, bool, error) {
 	return backend.Snapshot{}, false, nil
+}
+
+func (f *fakeBackend) CompletePending(ctx context.Context, id string) error {
+	f.mu.Lock()
+	f.calls = append(f.calls, "CompletePending")
+	completeErr := f.completeErr
+	contextErr := ctx.Err()
+	f.mu.Unlock()
+	if contextErr != nil {
+		return contextErr
+	}
+	return completeErr
 }
 func (f *fakeBackend) Diagnose(context.Context, bool) ([]backend.HealthCheck, error) {
 	return nil, nil

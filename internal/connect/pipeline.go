@@ -369,16 +369,13 @@ func (e *execution) doneOperation(ctx context.Context) (stageOutcome, error) {
 	if state.Status == backend.ConnectionDisconnected {
 		return stageOutcome{}, backend.NewError("E012", "Connection not established", "The interface disconnected before the pipeline completed.", "Review Diagnostics and try again.", "")
 	}
-	// Mark the persisted operation completed so a later startup does not roll
-	// back a successful connection. If the marker cannot be written, the stage
-	// fails and the regular rollback path restores the pre-connection state.
+	// Mark the persisted operation completed so a later startup does not offer
+	// or apply a rollback for a successful connection. CompletePending is part
+	// of the Backend contract; if the marker cannot be written, the stage fails
+	// and the regular rollback path restores the pre-connection state.
 	if e.snapshotTaken {
-		if completer, ok := e.backend.(interface {
-			CompletePending(context.Context, string) error
-		}); ok {
-			if err := completer.CompletePending(ctx, e.snapshot.ID); err != nil {
-				return stageOutcome{}, err
-			}
+		if err := e.backend.CompletePending(ctx, e.snapshot.ID); err != nil {
+			return stageOutcome{}, err
 		}
 	}
 	return stageOutcome{message: "Connection result confirmed"}, nil
