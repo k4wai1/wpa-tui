@@ -2,7 +2,8 @@
 
 - **Feature ID**: 006-diagnostics-recovery
 - **Spec**: `specs/006-diagnostics-recovery/spec.md`
-- **Estado**: Borrador
+- **Estado**: En revisión
+- **Seguimiento**: los modelos de pantallas y tests existen; quedan checks independientes, logs/portapapeles, remediaciones nativas, exportación TUI y arranque con snapshot, además de la validación final. Ver `spec.md`.
 - **Fecha**: 2026-12-30
 - **Constitución**: v0.1.0
 

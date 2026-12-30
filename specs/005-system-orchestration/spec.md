@@ -1,7 +1,7 @@
 # Spec: Orquestación del sistema (backend, servicios, privilegios y configuración)
 
 - **Feature ID**: 005-system-orchestration
-- **Estado**: Borrador
+- **Estado**: En revisión
 - **Fecha**: 2026-12-30
 - **Constitución**: v0.1.0
 - **Depende de**: 001-core-tui
@@ -85,8 +85,12 @@ Proveer una capa de orquestación segura, idempotente, observable y testeable qu
 - [ ] Redacción de secretos verificada en logs y errores.
 - [ ] QA manual en Void/runit con `wpa_supplicant` y `dhcpcd` reales.
 
-## Preguntas abiertas
+## Preguntas abiertas y decisiones
 
-- [ ] Confirmar la ruta de configuración de `wpa_supplicant` cuando hay una por interfaz (`/etc/wpa_supplicant/wpa_supplicant-wlp2s0.conf`) frente a la global: ¿se edita la que esté en uso? Propuesta: detectar la ruta real desde el proceso en ejecución y usar esa.
-- [ ] Confirmar si se soporta `systemd`/`OpenRC` en la implementación de v1 o solo la interfaz (propuesta: implementar la abstracción y el backend de servicios para runit y systemd; OpenRC como mejor esfuerzo documentado).
-- [ ] Decidir si los metadatos de estado (`networks.json`) deben vivir en `/var/lib/wpa-tui/` o en `/etc/wpa-tui/` (propuesta: `/var/lib/wpa-tui/` para estado mutable y backups; configuración de usuario en XDG).
+- [ ] **Ruta de `wpa_supplicant.conf`**: la propuesta de detectar la ruta desde el proceso no está implementada. `native.Options.WPAConfig` permite inyectarla y el default es `/etc/wpa_supplicant/wpa_supplicant.conf`; falta detección por interfaz/proceso antes de editar sistemas reales.
+- [ ] **Servicios**: se implementa la misma abstracción para runit, systemd y OpenRC en `native/service.go` (`sv`, `systemctl`, `rc-service`) con `WaitReady`. OpenRC queda como mejor esfuerzo hasta QA; la decisión no implica validación en hosts reales.
+- [ ] **Estado mutable**: se confirma `/var/lib/wpa-tui/` para `networks.json`, backups y snapshots; la configuración de usuario permanece en XDG y el runtime en `/run/wpa-tui/`.
+
+## Estado de implementación (2026-12-30)
+
+Existen el contrato `Backend`, modelos, runner real/fake, backend nativo y fake, detección, servicios para tres init, `ConfigStore`, `FileLocker`, `StateStore`, snapshots, normalización de errores y numerosos archivos de tests native/fake. Permanece **En revisión**: la suite completa y la cobertura exigida no se dan por validadas en esta revisión documental, falta el fixture `dhcpcd-status.txt`, no se detecta la ruta real de configuración WPA desde el proceso y falta QA en Void/runit/systemd/OpenRC.

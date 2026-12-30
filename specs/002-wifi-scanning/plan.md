@@ -2,7 +2,8 @@
 
 - **Feature ID**: 002-wifi-scanning
 - **Spec**: `specs/002-wifi-scanning/spec.md`
-- **Estado**: Borrador
+- **Estado**: En revisión
+- **Seguimiento**: parsers, pantalla, refresco automático y archivos native/fake existen; quedan la independencia real respecto a `iw`, BSSID editable y la validación final. Ver `spec.md`.
 - **Fecha**: 2026-12-30
 - **Constitución**: v0.1.0
 

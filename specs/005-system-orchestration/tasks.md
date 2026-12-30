@@ -5,6 +5,7 @@
 - **Plan**: `specs/005-system-orchestration/plan.md`
 - **Leyenda**: `[P]` = paralelizable (no comparte archivos ni depende de otra tarea en curso); `[ ]` pendiente; `[x]` hecha.
 - **Política [P]**: una tarea puede marcarse `[P]` solo si trabaja sobre archivos distintos de las demás tareas de su misma fase y no necesita el resultado de ninguna de ellas. Ante la duda, no se marca `[P]`.
+- **Revisión en curso (2026-12-30)**: existen archivos de pruebas native/fake en desarrollo, pero todas las tareas permanecen en `[ ]` hasta que el coordinador confirme que la suite completa pasa y que la cobertura corresponde a cada tarea.
 
 ## Fase 1 — Setup
 
@@ -45,6 +46,7 @@
 ## Fase 6 — QA
 
 - [ ] T022 QA manual en Void/runit: parar/arrancar servicios, aplicar/restaurar configuración, lock obsoleto tras matar la app. Anotar entorno y resultado.
+  - **QA pendiente**: No ejecutado para no alterar la red, el hostname, la configuración o los servicios del sistema anfitrión; requiere QA manual aislado.
 
 ## Dependencias
 

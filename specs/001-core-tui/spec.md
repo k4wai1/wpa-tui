@@ -1,7 +1,7 @@
 # Spec: Núcleo de la TUI (shell, navegación, estado y accesibilidad)
 
 - **Feature ID**: 001-core-tui
-- **Estado**: Borrador
+- **Estado**: En revisión
 - **Fecha**: 2026-12-30
 - **Constitución**: v0.1.0
 - **Depende de**: —
@@ -88,7 +88,11 @@ Proporcionar el shell interactivo de wpa-tui en Go con una experiencia consisten
 - [ ] Sin root se muestra el modo solo lectura y no se ejecuta ninguna mutación.
 - [ ] QA manual anotado (terminal, tamaño, `TERM`, resultado).
 
-## Preguntas abiertas
+## Preguntas abiertas y decisiones
 
-- [ ] Confirmar si el atajo de cambio de sección será numérico (`1`–`6`) además de `Tab`, o solo `Tab`/`Shift+Tab` y un menú. Propuesta: ambos (`1`–`6` directos y `Tab` cíclico).
-- [ ] Confirmar si la detección de fondo del terminal para el tema `auto` se hace por OSC 11 con fallback a `dark`. Propuesta: sí, con fallback.
+- [ ] **Secciones directas**: se adopta la propuesta de `1`–`6` además de `Tab`/`Shift+Tab`; está implementada en `internal/app/keys.go` y `internal/app/update.go`.
+- [ ] **Fondo del terminal**: `internal/ui.ResolveTheme` admite `DarkBG` y usa `dark` como fallback, pero no existe todavía una consulta OSC 11 cableada al arranque. La propuesta queda pendiente de integración y QA en terminales reales.
+
+## Estado de implementación (2026-12-30)
+
+Existe una primera implementación del módulo Go, el entrypoint, el modelo raíz y su reducción de mensajes, el coordinador de operaciones, los componentes de UI, las seis pantallas, los temas y el logging redactado, con pruebas unitarias y golden. La spec permanece **En revisión** porque la integración completa debe pasar la suite y QA PTY/terminal; no se han medido los objetivos de rendimiento y la detección OSC 11 está incompleta. Los criterios de aceptación no se marcan como cumplidos por esta revisión documental.

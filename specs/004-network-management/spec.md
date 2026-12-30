@@ -1,7 +1,7 @@
 # Spec: Gestión de perfiles, interfaces y hostname
 
 - **Feature ID**: 004-network-management
-- **Estado**: Borrador
+- **Estado**: En revisión
 - **Fecha**: 2026-12-30
 - **Constitución**: v0.1.0
 - **Depende de**: 001-core-tui, 005-system-orchestration
@@ -85,8 +85,12 @@ Ofrecer paridad funcional con `nmtui` en gestión de conexiones Wi-Fi, configura
 - [ ] Modo solo lectura deshabilita todas las mutaciones.
 - [ ] QA manual real: editar un perfil, cambiar hostname y volver al original, apagar/encender radio; anotar resultados.
 
-## Preguntas abiertas
+## Preguntas abiertas y decisiones
 
-- [ ] Confirmar el formato exacto de los metadatos de wpa-tui (`networks.json` en `/var/lib/wpa-tui/`) y si deben sobrevivir a la desinstalación (propuesta: sí, documentado como estado del sistema).
-- [ ] Decidir si `Forget` de un perfil ajeno (no gestionado) está permitido en v1 o solo se puede editar convirtiéndolo (propuesta: permitir `Forget` con confirmación reforzada indicando que se elimina un bloque no gestionado).
-- [ ] Confirmar el rango y valor por defecto de prioridad (propuesta: entero 0–100, por defecto 0; mayor = antes).
+- [ ] **Metadatos**: se confirma `/var/lib/wpa-tui/networks.json`, con objeto JSON `{"networks": {...}}`, escritura atómica `0600` y secretos eliminados al persistir. Es estado mutable del sistema: la aplicación no lo elimina al cerrar y debe conservarse al desinstalar salvo limpieza administrativa explícita.
+- [ ] **Forget de perfiles ajenos**: la propuesta de permitirlo con confirmación reforzada no es la implementada actualmente; `DeleteProfile` rechaza perfiles no gestionados. Debe decidirse si se mantiene esta restricción más segura o se implementa la propuesta.
+- [ ] **Prioridad**: se confirma entero `0`–`100`, default `0`, y orden descendente (mayor primero) en validación, metadatos y listado.
+
+## Estado de implementación (2026-12-30)
+
+Existen modelos, parsers/escritores con preservación de contenido ajeno, validadores, `ProfileStore`, backend nativo de perfiles/interfaz/hostname y editores Saved/Interface con campos IPv4/IPv6, DNS, dominios, rutas, MTU, MAC y Enterprise, además de archivos de tests nativos. Sigue **En revisión**: BSSID no es editable en el formulario, el borrado de perfiles ajenos difiere de la propuesta abierta, la suite final debe validarse y no se ha ejecutado QA sobre archivos, radio, enlace o hostname reales.

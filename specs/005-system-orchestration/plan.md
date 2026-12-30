@@ -2,7 +2,8 @@
 
 - **Feature ID**: 005-system-orchestration
 - **Spec**: `specs/005-system-orchestration/spec.md`
-- **Estado**: Borrador
+- **Estado**: En revisión
+- **Seguimiento**: los servicios para los tres init están en `native/service.go` y existen tests native/fake; quedan la validación de la suite/cobertura, la detección de ruta WPA y QA en init reales. Ver `spec.md`.
 - **Fecha**: 2026-12-30
 - **Constitución**: v0.1.0
 

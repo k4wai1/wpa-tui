@@ -1,0 +1,10 @@
+bssid / frequency / signal level / flags / ssid
+02:00:00:00:00:01	2412	-40	[WPA2-PSK-CCMP][ESS]	Cafe Guest
+02:00:00:00:00:02	5180	-62	[WPA2-PSK-CCMP][ESS]	Cafe Guest
+02:00:00:00:00:03	2437	-55	[WPA-PSK-TKIP+CCMP][ESS]	Legacy Example
+02:00:00:00:00:04	5955	-70	[SAE-CCMP][ESS]	SAE Example
+02:00:00:00:00:05	2437	-50	[WPA2-PSK-CCMP][SAE-CCMP][ESS]	Mixed Example
+02:00:00:00:00:06	2412	-75	[WEP][ESS]	WEP Example
+02:00:00:00:00:07	2412	-35	[ESS]	Open Example
+02:00:00:00:00:08	2437	-60	[WPS][ESS]	
+02:00:00:00:00:09	2437	-45	[WPA2-EAP-CCMP][ESS]	Enterprise Example

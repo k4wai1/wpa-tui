@@ -1,0 +1,50 @@
+ctrl_interface=/run/wpa_supplicant
+update_config=1
+
+# wpa-tui:home-network
+network={
+	ssid="HomeNetwork"
+	psk="[redacted]"
+	key_mgmt=WPA-PSK
+	priority=10
+}
+
+# User's hand-written network - do not touch
+network={
+	ssid="CafeWifi"
+	psk="[redacted]"
+	key_mgmt=WPA-PSK
+}
+
+# wpa-tui:office-enterprise
+network={
+	ssid="OfficeCorp"
+	key_mgmt=WPA-EAP
+	eap=PEAP
+	identity="user@corp.example"
+	anonymous_identity="anon@corp.example"
+	password="[redacted]"
+	ca_cert="/etc/ssl/certs/ca.pem"
+	priority=5
+}
+
+# wpa-tui:open-guest
+network={
+	ssid="GuestOpen"
+	key_mgmt=NONE
+}
+
+# Another unmanaged block with weird formatting
+network={
+ssid="WeirdFormat"
+psk="[redacted]"
+key_mgmt=WPA-PSK
+}
+
+# wpa-tui:wep-legacy
+network={
+	ssid="LegacyWEP"
+	key_mgmt=NONE
+	wep_key0="[redacted]"
+	wep_tx_keyidx=0
+}

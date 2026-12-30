@@ -1,0 +1,16 @@
+Why can't I connect to "TestNetwork"?
+
+Most likely causes:
+
+> 1. Radio is soft-blocked [WPA-TUI-E001]
+      rfkill has disabled the Wi-Fi adapter.
+      → Unblock the radio and try again
+
+  2. wpa_supplicant is not running [WPA-TUI-E005]
+      The authentication service is stopped.
+      → Start the wpa_supplicant service
+
+  3. Incorrect password [WPA-TUI-E007]
+      The network rejected the provided credentials.
+      → Re-enter the password
+

@@ -1,7 +1,7 @@
 # Spec: Diagnóstico, catálogo de errores y auto-recuperación
 
 - **Feature ID**: 006-diagnostics-recovery
-- **Estado**: Borrador
+- **Estado**: En revisión
 - **Fecha**: 2026-12-30
 - **Constitución**: v0.1.0
 - **Depende de**: 001-core-tui, 005-system-orchestration
@@ -81,8 +81,12 @@ Detectar, explicar y —cuando sea seguro— reparar automáticamente los fallos
 - [ ] La recuperación de snapshot pendiente funciona al arrancar (test).
 - [ ] QA manual en Void con radio bloqueada, servicio parado, contraseña mala y sin root.
 
-## Preguntas abiertas
+## Preguntas abiertas y decisiones
 
-- [ ] Confirmar si `dmesg` se lee siempre con root o se omite en solo lectura (propuesta: omitir como `skip` si no hay permisos, sin fallar).
-- [ ] Decidir si la exportación por defecto es texto o JSON (propuesta: texto legible por defecto; `--export-diagnostics-json` o extensión `.json` para JSON).
-- [ ] Confirmar si el asistente debe poder lanzar el flujo de conexión al final (propuesta: sí, con acción `Connect` al final de las sugerencias cuando proceda).
+- [ ] **`dmesg`**: existe clasificación de fixtures, pero no un check de `dmesg` registrado en el motor. La propuesta de devolver `skip` sin permisos queda pendiente de implementación; actualmente no se lee `dmesg`.
+- [ ] **Formato de exportación**: texto legible por defecto; JSON con `--export-diagnostics-json` o con destino `.json`, ambos redactados.
+- [ ] **Acción Connect del asistente**: el asistente prioriza causas y muestra acciones, pero Enter solo produce un toast informativo; no inicia el flujo de conexión. La propuesta sigue pendiente.
+
+## Estado de implementación (2026-12-30)
+
+Están implementados el catálogo `E001`–`E018`, motor con paralelismo acotado, políticas de remediación, informes texto/JSON redactados, asistente, helpers de snapshot y los modelos de Diagnostics/Logs/Assistant, con pruebas unitarias y de pantallas. Sigue **En revisión**: `FullChecks` agrupa 10 checks en lugar de exponer todos los checks independientes exigidos; no hay check `dmesg` registrado (solo clasificadores puros y fixtures), logs del sistema ni copia al portapapeles; la restauración pendiente no se consulta al arrancar; varias remediaciones nativas devuelven `unsupported`; `ExportReport` sí se asigna en `main` mediante `interactiveReportExporter`, pero la exportación TUI y su QA deben validarse; y falta QA real. La suite final no se da por validada en esta revisión documental.

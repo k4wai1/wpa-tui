@@ -2,7 +2,8 @@
 
 - **Feature ID**: 007-cli-config-settings
 - **Spec**: `specs/007-cli-config-settings/spec.md`
-- **Estado**: Borrador
+- **Estado**: En revisión
+- **Seguimiento**: existe parser TOML propio y modelo Settings con tests; quedan preferencias/timeouts, `ConfigPath`, validación de exportación TUI, ayuda, revisión de TOML corrupto y builds/QA finales. Ver `spec.md`.
 - **Fecha**: 2026-12-30
 - **Constitución**: v0.1.0
 

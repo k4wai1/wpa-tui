@@ -1,0 +1,17 @@
+Wi-Fi Radio: [!] off
+
+Hostname: myhost
+
+Wireless Interfaces
+> wlp2s0 (aa:bb:cc:dd:ee:ff)
+      Driver: iwlwifi
+      Link: up
+      IPv4: 192.168.1.42/24
+      Connected: TestNetwork (-55 dBm, ▁▂▄█)
+
+  wlp3s0 (11:22:33:44:55:66)
+    Driver: ath9k
+    Link: down
+
+
+w toggle Wi-Fi · u/d link up/down · e hostname · i interface

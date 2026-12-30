@@ -1,0 +1,29 @@
+# Synthetic wpa_supplicant configuration. Credentials are deliberately redacted.
+ctrl_interface=/run/wpa_supplicant
+update_config=0
+
+# Open network
+network={
+    ssid="ExampleOpenLab"
+    key_mgmt=NONE
+}
+
+# WPA2/WPA3 transition mode; the PSK is not a usable credential.
+# wpa-tui:synthetic-wpa
+network={
+    ssid="ExampleLab"
+    key_mgmt=WPA-PSK SAE
+    # psk="[redacted]"
+}
+
+# Enterprise PEAP example with reserved identity and certificate paths.
+network={
+    ssid="ExampleEnterpriseLab"
+    key_mgmt=WPA-EAP
+    eap=PEAP
+    identity="user@example.invalid"
+    anonymous_identity="user@example.invalid"
+    ca_cert="/etc/wpa_supplicant/certs/example-ca.pem"
+    # password="[redacted]"
+    phase2="auth=MSCHAPV2"
+}

@@ -5,6 +5,7 @@
 - **Plan**: `specs/001-core-tui/plan.md`
 - **Leyenda**: `[P]` = paralelizable (no comparte archivos ni depende de otra tarea en curso); `[ ]` pendiente; `[x]` hecha.
 - **Política [P]**: una tarea puede marcarse `[P]` solo si trabaja sobre archivos distintos de las demás tareas de su misma fase y no necesita el resultado de ninguna de ellas. Ante la duda, no se marca `[P]`.
+- **Revisión en curso (2026-12-30)**: se conservan todas las tareas en `[ ]` hasta que el coordinador valide la integración root, las pruebas y el QA final; la presencia de código o tests no cierra por sí sola una tarea.
 
 ## Fase 1 — Setup
 
@@ -47,6 +48,7 @@
 ## Fase 6 — QA
 
 - [ ] T024 QA manual: arranque y salida en `kmscon`/TTY y emulador; redimensionado; `SIGINT`; `NO_COLOR=1`; modo solo lectura sin root. Anotar entorno y resultado.
+  - **QA pendiente**: No ejecutado para no alterar la red, el hostname, la configuración o los servicios del sistema anfitrión; requiere QA manual aislado. Además, no se ha ejecutado QA PTY/terminal automatizado ni manual.
 
 ## Dependencias
 

@@ -152,7 +152,7 @@ Pantallas y modales superpuestos: ayuda (`?`), confirmación, credenciales, edit
   - `skip`: `[-]` gris
   - `running`: spinner + texto
 - **Foco**: siempre visible (borde, fondo invertido o marcador `>`), independiente del color.
-- **Contraste**: paletas dark y light con contraste suficiente en terminales de 16 colores; `auto` detecta el fondo (OSC 11) con fallback a `dark`.
+- **Contraste**: paletas dark y light con contraste suficiente en terminales de 16 colores. `ResolveTheme` admite `DarkBG` y fallback a `dark`, pero la detección OSC 11 no está cableada al arranque en la implementación revisada; no debe afirmarse que `auto` detecta el fondo todavía.
 - **Movimiento**: sin animaciones decorativas; spinner sobrio; respetar `--ascii` y `NO_COLOR`.
 - **Tamaños**: óptimo ≥ 80×24; funcional hasta 60×18; por debajo, aviso `Terminal too small (minimum 60×18)`.
 - **Lectura lineal**: orden de tabulación coherente con el orden visual; los modales capturan el foco.

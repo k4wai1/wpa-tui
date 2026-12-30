@@ -1,7 +1,7 @@
 # Spec: Descubrimiento y escaneo de redes Wi-Fi
 
 - **Feature ID**: 002-wifi-scanning
-- **Estado**: Borrador
+- **Estado**: En revisión
 - **Fecha**: 2026-12-30
 - **Constitución**: v0.1.0
 - **Depende de**: 001-core-tui, 005-system-orchestration (contrato de backend)
@@ -82,7 +82,11 @@ Descubrir y presentar las redes Wi-Fi disponibles de forma precisa, comprensible
 - [ ] Cambio de interfaz y filtro funcionan solo con teclado.
 - [ ] QA manual anotado con al menos 2 redes reales (2.4 GHz y 5 GHz) y una oculta.
 
-## Preguntas abiertas
+## Preguntas abiertas y decisiones
 
-- [ ] Decidir si la agrupación por SSID debe permitir fijar una BSSID concreta desde la vista de detalle (propuesta: sí, como campo avanzado del perfil en 004).
-- [ ] Confirmar si `iw` debe ser obligatorio o si se acepta solo `wpa_cli` cuando `iw` no está instalado (propuesta: `iw` recomendado; fallback a `wpa_cli` con aviso en Diagnostics).
+- [ ] **BSSID concreta**: el modelo `Profile` y el backend nativo ya admiten `BSSID`, pero la vista de detalle y el editor no permiten seleccionarla. La propuesta sigue abierta hasta completar esa integración.
+- [ ] **Fallback de escaneo**: se adopta `iw` como fuente principal y `wpa_cli scan`/`scan_results` como alternativa, visible en Diagnostics cuando falta una herramienta. Limitación conocida: `Interfaces` todavía ejecuta `iw dev`, por lo que el fallback no hace que el flujo completo funcione sin `iw`; debe corregirse antes de dar la spec por implementada.
+
+## Estado de implementación (2026-12-30)
+
+Están implementados los modelos, agrupación/orden/filtro y saneado, parsers de `iw`/`wpa_cli`/`rfkill`, escaneo nativo con fallback, radio, backend fake, la pantalla Networks y el refresco automático pausable, con archivos de pruebas unitarias, de pantalla, native y fake. Permanece **En revisión**: `Interfaces` todavía ejecuta `iw dev`, por lo que el flujo completo no funciona sin `iw` aunque `Scan` tenga fallback; la BSSID no se puede fijar desde la UI y la suite final y el QA con hardware real están pendientes de validación del coordinador.

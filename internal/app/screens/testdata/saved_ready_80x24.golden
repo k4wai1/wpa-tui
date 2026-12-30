@@ -1,0 +1,4 @@
+Network                  Security     Autoconnect  Priority State
+> TestNetwork              WPA2         yes          10       last: 2026-12-29
+  Office-5G                WPA3         no           5        
+  Guest                    Open         yes          0        external

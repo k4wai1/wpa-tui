@@ -1,0 +1,8 @@
+[    3.214567] iwlwifi 0000:02:00.0: enabling device (0000 -> 0002)
+[    3.401234] iwlwifi 0000:02:00.0: firmware: failed to load iwlwifi-7265D-29.ucode
+[    3.401456] iwlwifi 0000:02:00.0: Direct firmware load for iwlwifi-7265D-29.ucode failed with error -2
+[    3.402101] iwlwifi 0000:02:00.0: no suitable firmware found!
+[    3.402345] iwlwifi 0000:02:00.0: minimum version required: iwlwifi-7265D-22
+[    3.402567] iwlwifi 0000:02:00.0: maximum version supported: iwlwifi-7265D-29
+[    4.101234] wlan0: driver iwlwifi failed to initialize device
+[    4.105678] iwlwifi 0000:02:00.0: failed to load firmware chunk

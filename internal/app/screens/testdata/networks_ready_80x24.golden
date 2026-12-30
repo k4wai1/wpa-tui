@@ -1,0 +1,7 @@
+Last scan: 11:42:00 · 4 networks · sort: default
+
+Network                  Signal Security     Band       State
+> TestNetwork              ▁▂▄█   WPA2         2.4 GHz    connected · saved
+  Guest                    ▁▂▄_   Open         2.4 GHz    saved
+  Office-5G                ▁▂▄_   WPA3         5 GHz      
+  Cafe                     ▁▂__   WPA2/WPA3    5 GHz      

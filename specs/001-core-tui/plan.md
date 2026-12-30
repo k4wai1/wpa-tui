@@ -2,7 +2,8 @@
 
 - **Feature ID**: 001-core-tui
 - **Spec**: `specs/001-core-tui/spec.md`
-- **Estado**: Borrador
+- **Estado**: En revisión
+- **Seguimiento**: implementación e integración root en curso; limitaciones y decisiones en `spec.md`. No cerrar este plan hasta QA PTY/terminal y validación del coordinador.
 - **Fecha**: 2026-12-30
 - **Constitución**: v0.1.0
 

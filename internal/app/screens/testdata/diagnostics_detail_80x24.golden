@@ -1,0 +1,13 @@
+[x] wpa_supplicant service
+Layer: Service · ID: supplicant
+
+Status: fail
+Detail:
+  Service is not running
+
+Error Code: WPA-TUI-E005
+
+Remediation:
+  Start wpa_supplicant service
+
+Enter apply remedy · Esc back

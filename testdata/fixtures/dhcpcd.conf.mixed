@@ -1,0 +1,29 @@
+# Global dhcpcd configuration - do not modify
+hostname
+clientid
+persistent
+option rapid_commit
+option domain_name_servers, domain_name, domain_search, host_name
+option classless_static_routes
+option interface_mtu
+require dhcp_server_identifier
+slaac private
+
+# User's custom static config for eth0
+interface eth0
+static ip_address=10.0.0.5/24
+static routers=10.0.0.1
+static domain_name_servers=8.8.8.8 8.8.4.4
+
+# >>> wpa-tui managed: wlp2s0 >>>
+interface wlp2s0
+static ip_address=192.168.1.50/24
+static routers=192.168.1.1
+static domain_name_servers=1.1.1.1 8.8.8.8
+static domain_search=home.lan local
+# <<< wpa-tui managed: wlp2s0 <<<
+
+# Some trailing user comment
+# Another interface config
+interface wlan0
+static ip_address=172.16.0.10/16

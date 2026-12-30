@@ -1,0 +1,23 @@
+Connecting to "TestNetwork"
+────────────────────────────────────────────────────────────
+  [ok]  Preflight        root · wlp2s0 · radio on
+  [r]  Prepare          interface up
+    [repaired] started wpa_supplicant (auto-repair 1/1)
+  [ok]  Authenticate     associated (WPA2-PSK)
+  [ok]  Address          DHCP 192.168.1.42/24
+  [ok]  Resolve/Routes   gateway and DNS ready
+> [..]  Verify           checking internet access…
+────────────────────────────────────────────────────────────
+Elapsed 4.2s · Esc cancel
+
+
+
+
+
+
+
+
+
+
+
+

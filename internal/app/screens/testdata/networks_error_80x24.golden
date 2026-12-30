@@ -1,0 +1,7 @@
+[x] Scan failed
+
+[WPA-TUI-E016] Required tool missing
+The iw tool is not installed.       
+Action: Install iw and try again.   
+
+Press r to retry · Open Diagnostics for details

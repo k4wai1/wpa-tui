@@ -4,7 +4,7 @@ Guía rápida para trabajar en wpa-tui. La documentación y los mensajes de comm
 
 ## Propósito
 
-TUI en Go, estática y sin daemon, para gestionar Wi-Fi en Linux (objetivo principal: Void Linux con `runit` + `wpa_supplicant` + `dhcpcd` + `iw` + `rfkill` + `ip`). Debe cubrir al menos la funcionalidad de `nmtui` en Wi-Fi y añadir orquestación completa de la conexión, diagnóstico, auto-reparación y rollback. El repositorio está actualmente en fase **docs-only** (sin código).
+TUI en Go, estática y sin daemon, para gestionar Wi-Fi en Linux (objetivo principal: Void Linux con `runit` + `wpa_supplicant` + `dhcpcd` + `iw` + `rfkill` + `ip`). Debe cubrir al menos la funcionalidad de `nmtui` en Wi-Fi y añadir orquestación completa de la conexión, diagnóstico, auto-reparación y rollback. El repositorio ya contiene implementación Go y pruebas, pero está en **integración activa**: las specs 001–007 están **En revisión**, la integración root y las suites native/fake continúan en desarrollo y no se ha ejecutado QA sobre el sistema anfitrión.
 
 ## Reglas clave de la constitución
 
@@ -20,18 +20,18 @@ El texto completo está en `.specify/memory/constitution.md`. Resumen operativo:
 8. **Testabilidad**: tests sin red ni sistema real (runner/backend fake, `t.TempDir()`), fixtures saneados, golden files, QA manual anotado en `tasks.md`.
 9. **Documentación viva**: README, AGENTS, docs y specs sincronizados.
 
-## Comandos (cuando exista `go.mod`)
+## Comandos (`go.mod` ya existe)
 
 ```bash
 gofmt -l .
 go vet ./...
 CGO_ENABLED=0 go test -count=1 ./...
-CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=dev -X main.commit=$(git rev-parse --short HEAD) -X main.date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" -o /tmp/wpa-tui ./cmd/wpa-tui
+CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=dev -X main.commit=$(git rev-parse --short HEAD) -X main.date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" -o /tmp/opencode/wpa-tui ./cmd/wpa-tui
 ```
 
-- Cross-compile: `GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build ...`.
-- Actualmente no existe `go.mod`: las tareas de implementación de `specs/*/tasks.md` están pendientes (`[ ]`).
-- Dependencias permitidas: `github.com/charmbracelet/bubbletea`, `github.com/charmbracelet/bubbles`, `github.com/charmbracelet/lipgloss` (versiones ya disponibles en la caché del autor: `v1.3.10`, `v0.21.0`, `v1.1.0`). Cualquier otra requiere justificación en la spec/plan y enmienda de constitución.
+- Cross-compile: `GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -o /tmp/opencode/wpa-tui-amd64 ./cmd/wpa-tui` y `GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -o /tmp/opencode/wpa-tui-arm64 ./cmd/wpa-tui`.
+- Estado actual: implementación y pruebas en integración. Las tareas de `specs/*/tasks.md` permanecen `[ ]` hasta que el coordinador valide código, pruebas automatizadas y QA; no marcarlas solo por encontrar archivos de implementación o test.
+- Dependencias presentes y permitidas: `github.com/charmbracelet/bubbletea v1.3.10`, `github.com/charmbracelet/bubbles v0.21.0`, `github.com/charmbracelet/lipgloss v1.1.0` y transitivas. Cualquier otra requiere justificación en la spec/plan y enmienda de constitución.
 
 ## Dónde va cada cosa
 
@@ -39,16 +39,18 @@ CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=dev -X main.com
 - **Plantillas**: `.specify/templates/{spec,plan,tasks}-template.md`.
 - **Specs**: `specs/NNN-nombre/` (`spec.md`, `plan.md`, `tasks.md`).
 - **Documentación técnica**: `docs/` (`architecture.md`, `backends.md`, `ux-guide.md`, `nmtui-parity.md`, `error-catalog.md`, `testing-strategy.md`).
-- **Código futuro**:
+- **Código actual (en integración)**:
   - `cmd/wpa-tui/` — entrypoint, flags, modos, códigos de salida.
-  - `internal/app/` — modelo Bubble Tea, pantallas, teclas, coordinador de operaciones.
-  - `internal/ui/` — tema, estilos, componentes.
+  - `internal/app/` — modelo Bubble Tea, reducción de mensajes, operaciones y coordinación.
+  - `internal/app/screens/` — pantallas en archivos planos (`networks.go`, `saved.go`, `connect.go`, etc.).
+  - `internal/ui/` — tema, estilos, layout y componentes.
   - `internal/connect/` — pipeline de conexión, etapas, rollback.
   - `internal/diag/` — catálogo de errores, checks, remediación, informes.
-  - `internal/backend/` — interfaz `Backend`, modelos, errores.
-  - `internal/backend/native/` — implementación Void/runit, runner, lock, configstore, servicios.
-  - `internal/backend/fake/` — backend determinista para tests.
-  - `internal/config/` — configuración de usuario, TOML, defaults.
+  - `internal/backend/` — interfaz `Backend`, modelos, errores y `Runner`.
+  - `internal/backend/native/` — implementación Linux/Void, runner, lock, configstore, servicios y snapshots.
+  - `internal/backend/fake/` — backend y runner deterministas para tests.
+  - `internal/backend/parse/` — parsers de `iw`, `wpa_cli`, `rfkill`, `ip` y servicios.
+  - `internal/config/` — configuración de usuario, TOML, defaults, perfiles y paquetes `wpa`/`dhcpcd`.
   - `internal/logging/` — buffer de logs con redacción.
   - `internal/version/` — versión inyectada por ldflags.
   - `testdata/fixtures/` — salidas reales saneadas de herramientas del sistema.
@@ -63,7 +65,7 @@ CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=dev -X main.com
 - **Archivos del sistema**: escritura atómica (temp en el mismo directorio + `fsync` + `rename`), backup previo con retención 5, validación con la herramienta (`wpa_supplicant -t`, `dhcpcd -t`) antes de instalar, permisos `0600` si hay secretos.
 - **Configuración gestionada**: bloques `# wpa-tui:<id>` en `wpa_supplicant.conf` y marcadores `# >>> wpa-tui managed: <iface> >>>`/`# <<< ... <<<` en `dhcpcd.conf`; nunca modificar ni reformatear bloques ajenos.
 - **Errores**: normalizar a `WPA-TUI-Exxx` (`docs/error-catalog.md`); añadir un código exige entrada en el catálogo, tipo, test y actualización de la spec 006.
-- **Operaciones**: idempotentes, con lock exclusivo (`/run/wpa-tui/lock`), cancelables por contexto y con rollback si mutan.
+- **Operaciones**: idempotentes, con lock exclusivo en `/run/wpa-tui/lock`, cancelables por contexto y con rollback si mutan.
 - **Privacidad**: sin telemetría; únicas salidas de red: verificación configurable de gateway/DNS/HTTP/portal.
 - **Tests**: sin red ni sistema real; usar `Runner`/`Backend` fake, `t.TempDir()`, fixtures saneados y golden files con actualización explícita.
 - **Estilo Go**: `gofmt`, `go vet`, funciones cortas, errores envueltos con contexto (`fmt.Errorf("...: %w", err)`), sin dependencias no justificadas.

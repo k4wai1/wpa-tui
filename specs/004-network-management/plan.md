@@ -2,7 +2,8 @@
 
 - **Feature ID**: 004-network-management
 - **Spec**: `specs/004-network-management/spec.md`
-- **Estado**: Borrador
+- **Estado**: En revisión
+- **Seguimiento**: la estructura real usa archivos planos en `internal/app/screens/` y el editor ya incluye campos avanzados/Enterprise; quedan BSSID editable, decisión sobre perfiles ajenos y validación final de tests/QA. Ver `spec.md`.
 - **Fecha**: 2026-12-30
 - **Constitución**: v0.1.0
 

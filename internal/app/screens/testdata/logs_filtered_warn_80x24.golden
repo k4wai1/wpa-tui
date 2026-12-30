@@ -1,0 +1,4 @@
+Level: warn
+
+> 11:42:03 WARN  Signal is weak (-82 dBm)
+  11:42:04 ERROR DHCP timeout after 3 attempts

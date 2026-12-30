@@ -5,6 +5,7 @@
 - **Plan**: `specs/003-connection-flow/plan.md`
 - **Leyenda**: `[P]` = paralelizable (no comparte archivos ni depende de otra tarea en curso); `[ ]` pendiente; `[x]` hecha.
 - **Política [P]**: una tarea puede marcarse `[P]` solo si trabaja sobre archivos distintos de las demás tareas de su misma fase y no necesita el resultado de ninguna de ellas. Ante la duda, no se marca `[P]`.
+- **Revisión en curso (2026-12-30)**: se conservan todas las tareas en `[ ]` hasta que el coordinador valide la integración root, las pruebas nativas y el QA final.
 
 ## Fase 1 — Setup
 
@@ -45,6 +46,7 @@
 ## Fase 6 — QA
 
 - [ ] T022 QA manual: conectar a red WPA2, WPA3, abierta y oculta; contraseña incorrecta; cancelar a mitad; desconectar; comprobar verificación y portal si aplica. Anotar entorno y resultado.
+  - **QA pendiente**: No ejecutado para no alterar la red, el hostname, la configuración o los servicios del sistema anfitrión; requiere QA manual aislado.
 
 ## Dependencias
 

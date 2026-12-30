@@ -1,0 +1,80 @@
+Edit Profile: TestNetwork
+
+SSID
+  TestNetwork█
+
+Security
+  WPA2
+
+Password
+  Leave blank to keep current
+
+Identity
+  802.1X identity
+
+Anonymous Identity
+  optional
+
+EAP Method
+  PEAP, TTLS or TLS
+
+CA Certificate
+  path to CA certificate (optional)
+
+Client Certificate
+  path for EAP-TLS
+
+Private Key
+  path for EAP-TLS
+
+Private Key Password
+  Leave blank to keep current
+
+Autoconnect
+  enabled
+
+Priority
+  10
+
+IPv4 Mode
+  dhcp
+
+IPv4 Address
+  e.g. 192.168.1.100
+
+IPv4 Prefix
+  0
+
+IPv4 Gateway
+  e.g. 192.168.1.1
+
+IPv4 DNS
+  comma-separated addresses
+
+IPv4 Search Domains
+  comma-separated domains
+
+IPv4 Routes
+  CIDR via gateway; separate routes with ;
+
+IPv6 Mode
+  auto
+
+IPv6 Address
+  e.g. 2001:db8::100
+
+IPv6 Prefix
+  0
+
+IPv6 Gateway
+  e.g. 2001:db8::1
+
+IPv6 DNS
+  comma-separated addresses
+
+MTU
+  0
+
+MAC Address
+  xx:xx:xx:xx:xx:xx, or blank
+

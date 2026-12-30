@@ -1,0 +1,1 @@
+run: /var/service/wpa_supplicant: (pid 1234) 100s; run: log: (pid 1235) 100s

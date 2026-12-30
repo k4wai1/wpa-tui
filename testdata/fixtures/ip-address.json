@@ -1,0 +1,7 @@
+[
+  {"ifname":"wlan0","address":"02:00:00:00:00:ff","state":"UP","flags":["BROADCAST","MULTICAST","UP","LOWER_UP"],"addr_info":[
+    {"family":"inet","local":"192.0.2.10","prefixlen":24,"scope":"global"},
+    {"family":"inet6","local":"2001:db8::10","prefixlen":64,"scope":"global"},
+    {"family":"inet6","local":"fe80::1","prefixlen":64,"scope":"link"}
+  ]}
+]

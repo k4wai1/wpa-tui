@@ -1,0 +1,10 @@
+[?] Captive portal detected
+
+This network requires authentication via a web portal.
+
+Portal URL: http://portal.cafe.example/login
+Open this URL in your browser to authenticate.
+
+Stages:
+
+Enter close · d Diagnostics · l Logs

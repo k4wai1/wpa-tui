@@ -1,0 +1,10 @@
+wpa-tui · native · wlan0 · Wi-Fi: on
+[CONNECTED] Example · 192.0.2.2 · -55 dBm
+[1 Networks]   2 Saved    3 Interface    4 Diagnostics    5 Logs    6 Settings 
+Read-only mode — run with sudo to make changes                                                                          
+Last scan: 22:13:20 · 1 networks · sort: default
+
+Network                  Signal Security     Band       State
+> Example                  ▁▂▄█   WPA2         5 GHz      connected · saved
+
+tab next section  ·  1-6 sections  ·  Enter Connect / actions  ·  s Sort: default  ·  r Rescan  ·  / Filter  ·  h Hidde…

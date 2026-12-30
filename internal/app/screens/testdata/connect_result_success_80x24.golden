@@ -1,0 +1,14 @@
+[ok] Connected
+
+Internet access verified.
+
+Gateway: reachable
+Stages:
+  [ok] Preflight        ok
+  [ok] Prepare          ok
+  [ok] Authenticate     associated
+  [ok] Address          192.168.1.42/24
+  [ok] Resolve/Routes   gateway and DNS ready
+  [ok] Verify           internet reachable
+
+Enter close · d Diagnostics · l Logs

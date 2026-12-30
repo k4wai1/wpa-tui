@@ -1,0 +1,26 @@
+Settings marked [net] contact external services. Disable to avoid network requests.
+
+> Theme                    Auto
+    Color theme (auto detects terminal background)
+  Color                    Auto
+    Color output mode
+  ASCII Mode               Auto
+    Use ASCII instead of Unicode glyphs
+  Scan Interval            10
+    Auto-refresh interval in seconds (5-60)
+  Auto-Repair              Ask
+    Automatic remediation policy
+  Confirm Destructive      [x] on
+    Always confirm destructive actions
+  Show Config Preview      [x] on
+    Show diff before applying config changes
+  Verify Internet          [x] on [net]
+    Check internet connectivity after connecting
+  DNS Verify Host          example.com [net]
+    Hostname to resolve for DNS verification
+  HTTP Verify URL          http://connectivitycheck.gstatic.com/generate_204 [n…
+    URL for HTTP connectivity check
+  Log Level                Info
+    Minimum log level to record
+  Log File                 (empty)
+    Optional log file path (empty = disabled)

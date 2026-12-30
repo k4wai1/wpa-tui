@@ -1,7 +1,7 @@
 # Spec: CLI, configuración, ajustes y empaquetado
 
 - **Feature ID**: 007-cli-config-settings
-- **Estado**: Borrador
+- **Estado**: En revisión
 - **Fecha**: 2026-12-30
 - **Constitución**: v0.1.0
 - **Depende de**: 001-core-tui, 005-system-orchestration
@@ -81,8 +81,12 @@ Definir de forma completa y verificable cómo se invoca, configura, versiona y c
 - [ ] Configuración TOML inválida produce avisos y fallback a defaults sin romper el arranque.
 - [ ] QA manual de flags, Settings y exportación en Void.
 
-## Preguntas abiertas
+## Preguntas abiertas y decisiones
 
-- [ ] Confirmar si `--log-file` por defecto estará vacío o en `$XDG_STATE_HOME/wpa-tui/wpa-tui.log` (propuesta: vacío por defecto, activable en Settings o flag).
-- [ ] Decidir si se permite `--backend networkmanager` en v1 mostrando "not implemented" con código 3 o si se omite de la lista de valores (propuesta: aceptarlo y devolver error claro de backend no soportado en v1).
-- [ ] Confirmar si `verify_dns_host`/`verify_http_url` deben apuntar a un endpoint propio o a los de ejemplo propuestos (propuesta: defaults de ejemplo, configurables por el usuario, documentados en privacidad).
+- [ ] **Log opcional**: `log_file` y `--log-file` están vacíos por defecto; se activan desde flag, entorno, TOML o Settings.
+- [ ] **Backends no nativos**: se aceptan `networkmanager`, `iwd` y `connman` en el parser y devuelven un error claro de backend no implementado con código de salida `3`.
+- [ ] **Endpoints**: se mantienen los defaults de ejemplo `example.com` y `http://connectivitycheck.gstatic.com/generate_204`, configurables y desactivables, documentados en privacidad.
+
+## Estado de implementación (2026-12-30)
+
+Existen flags y ayuda, precedencia flags > entorno > TOML > defaults, parser/escritor TOML propio, guardado atómico, versión inyectable, códigos `0`–`7`, exportación CLI y modelo Settings con pruebas. Permanece **En revisión**: Settings no expone todos los timeouts/preferencias, `ConfigPath` vacío puede impedir persistir cambios, la exportación desde la TUI está cableada en `main` pero pendiente de validación, la ayuda no lista `WPA_TUI_LOG_FILE`/`WPA_TUI_LOG_LEVEL` aunque el loader las acepta y faltan la verificación final de builds amd64/arm64 y QA en Void. El parser trata muchas líneas malformadas como avisos, pero el comportamiento completo ante TOML corrupto debe revisarse antes de afirmar el fallback exigido.

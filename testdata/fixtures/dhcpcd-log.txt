@@ -1,0 +1,13 @@
+# Synthetic dhcpcd log using documentation-only addresses and .invalid names.
+Jan 01 00:00:01 host dhcpcd[100]: wlan0: requesting DHCP lease
+Jan 01 00:00:02 host dhcpcd[100]: wlan0: offered 192.0.2.25 from 192.0.2.1
+Jan 01 00:00:02 host dhcpcd[100]: wlan0: leased 192.0.2.25 for 3600 seconds
+Jan 01 00:00:02 host dhcpcd[100]: wlan0: adding route to 192.0.2.0/24
+Jan 01 00:00:02 host dhcpcd[100]: wlan0: adding default route via 192.0.2.1
+Jan 01 00:00:02 host dhcpcd[100]: wlan0: writing DNS server 192.0.2.1 to resolv.conf
+Jan 01 00:00:03 host dhcpcd[100]: wlan0: feasibility check passed for host.invalid
+
+--- timeout ---
+Jan 01 00:01:01 host dhcpcd[100]: wlan0: requesting DHCP lease
+Jan 01 00:01:11 host dhcpcd[100]: wlan0: timed out waiting for a DHCP server
+Jan 01 00:01:11 host dhcpcd[100]: wlan0: no IPv4 address assigned

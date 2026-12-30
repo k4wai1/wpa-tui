@@ -1,7 +1,7 @@
 # Spec: Flujo de conexión orquestado y verificado
 
 - **Feature ID**: 003-connection-flow
-- **Estado**: Borrador
+- **Estado**: En revisión
 - **Fecha**: 2026-12-30
 - **Constitución**: v0.1.0
 - **Depende de**: 001-core-tui, 002-wifi-scanning, 004-network-management (perfiles), 005-system-orchestration, 006-diagnostics-recovery (remediación)
@@ -97,8 +97,12 @@ Conectar (y desconectar) de forma fiable y comprensible a cualquier red Wi-Fi so
 - [ ] Ningún test ni log contiene secretos en claro.
 - [ ] QA manual real: conectar a red WPA2, a red WPA3 (si hay AP), a red abierta, fallar con contraseña mala y desconectar; anotar resultados.
 
-## Preguntas abiertas
+## Preguntas abiertas y decisiones
 
-- [ ] Confirmar si en v1 se soporta 802.1X completo o solo se detecta y se indica "Enterprise networks must be configured in Saved → Edit" (propuesta: soporte PEAP/TTLS/TLS básico en el editor de 004 y uso en 003).
-- [ ] Decidir el valor por defecto de la URL de verificación HTTP y del host DNS (propuesta: `http://connectivitycheck.gstatic.com/generate_204` y `example.com`, ambos configurables y desactivables).
-- [ ] Confirmar si al conectar a una red nueva se guarda por defecto o se pregunta (propuesta: guardar por defecto con opción visible de desactivar en el paso de credenciales).
+- [ ] **802.1X**: el validador, el escritor nativo, el asistente de conexión y el editor de perfiles ya incluyen campos PEAP/TTLS/TLS (identidad, certificados y clave privada). La propuesta está implementada en esos puntos, pero su integración extremo a extremo y el QA con una red Enterprise real siguen pendientes de validación.
+- [ ] **Endpoints de verificación**: se confirman `http://connectivitycheck.gstatic.com/generate_204` y `example.com` como defaults configurables; `verify_internet=false` omite DNS/HTTP/portal.
+- [ ] **Guardado de redes nuevas**: se confirma el guardado por defecto con el campo visible `Save Profile` y opción de desactivarlo en el asistente.
+
+## Estado de implementación (2026-12-30)
+
+El pipeline, sus eventos, timeouts, reintentos, credenciales redactadas, remediación y rollback tienen implementación y pruebas automatizadas; también existen backend nativo de conexión/verificación con archivos de tests, SSID oculto editable, Advanced settings, campos Enterprise/TLS y vistas de credenciales/progreso/resultado. La spec sigue **En revisión** porque el hook `CredentialRetry` no se asigna en `startConnect`, la integración root y la suite final deben validarse y falta QA real. La restauración nativa de snapshot restaura archivos, pero no reactiva por sí sola una conexión previa; por tanto, el rollback completo tampoco se declara cumplido.

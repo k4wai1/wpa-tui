@@ -2,7 +2,8 @@
 
 - **Feature ID**: 003-connection-flow
 - **Spec**: `specs/003-connection-flow/spec.md`
-- **Estado**: Borrador
+- **Estado**: En revisión
+- **Seguimiento**: el pipeline, los formularios avanzados/Enterprise y los tests nativos existen; quedan el cableado de `CredentialRetry`, la validación root/suite final y QA real. Ver `spec.md`.
 - **Fecha**: 2026-12-30
 - **Constitución**: v0.1.0
 

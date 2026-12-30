@@ -1,79 +1,117 @@
 # wpa-tui
 
-TUI en Go, limpia e intuitiva, para gestionar **todo** el Wi-Fi en Linux desde la terminal: escanear, conectar, desconectar, configurar perfiles, controlar la radio y la interfaz, cambiar el hostname, diagnosticar y auto-reparar fallos. Pensada para el stack nativo de Void Linux (`runit` + `wpa_supplicant` + `dhcpcd` + `iw` + `rfkill` + `ip`), sin depender de NetworkManager.
+TUI en Go, estática y sin daemon, para gestionar Wi-Fi en Linux desde la terminal: escanear, conectar, desconectar, configurar perfiles, controlar la radio y la interfaz, cambiar el hostname, diagnosticar y auto-reparar fallos. El objetivo principal es Void Linux con `runit` + `wpa_supplicant` + `dhcpcd` + `iw` + `rfkill` + `ip`, sin depender de NetworkManager.
 
-> **Estado**: repositorio en fase de **especificación (docs-only)**. No hay código Go todavía; este repo define la constitución, el estándar SDD, las specs y la documentación técnica para construir la aplicación. La interfaz de usuario será **en inglés**; la documentación del repositorio está en español.
+> **Estado (2026-12-30)**: el repositorio ya contiene implementación Go y pruebas, pero el proyecto está en **integración activa**, no en fase docs-only ni listo para uso sobre un sistema real. Las specs 001–007 y sus planes están **En revisión**. La integración root, funciones de pantallas y suites native/fake continúan en desarrollo; las tareas permanecen sin marcar hasta la validación final del coordinador.
+>
+> **No ejecutado para no alterar la red, el hostname, la configuración o los servicios del sistema anfitrión; requiere QA manual aislado.** Tampoco se da por realizado el QA PTY/terminal ni la verificación final de builds amd64/arm64.
+
+La interfaz de usuario está en inglés; la documentación y los mensajes de commit están en español.
 
 ## Qué problema resuelve
 
-En Void Linux (y en cualquier Linux sin NetworkManager) conectar a una Wi-Fi implica coordinar radio (`rfkill`), interfaz (`ip`), `wpa_supplicant`, `dhcpcd`, DNS, rutas y verificación de internet. Si un paso falla, las herramientas devuelven mensajes crípticos y el usuario se queda con configuración a medias. `nmtui` no está disponible en este stack.
+En Void Linux y otros sistemas sin NetworkManager, conectar a una Wi-Fi implica coordinar radio (`rfkill`), interfaz (`ip`), `wpa_supplicant`, `dhcpcd`, DNS, rutas y verificación de conectividad. `wpa-tui` pretende reunir ese proceso en una interfaz de terminal con progreso, errores accionables, configuración reversible y diagnóstico, en lugar de exigir recordar y encadenar comandos manualmente.
 
-`wpa-tui` ofrece una única interfaz de terminal que:
+## Implementación actual y límites conocidos
 
-- Muestra el estado real de un vistazo (backend, interfaz, radio, SSID, IP, señal).
-- Gestiona **todo** el proceso de conexión por etapas visibles y con cancelación.
-- Repara automáticamente los fallos conocidos (servicio parado, radio bloqueada, DHCP caído, DNS roto…) y explica los que no puede reparar sola.
-- Permite editar perfiles, IPv4/IPv6, DNS, rutas, MTU, MAC, radio, interfaz y hostname, con paridad funcional respecto a `nmtui` en Wi-Fi y extras de diagnóstico/recuperación.
-- Nunca destruye configuración ajena: escribe en bloques gestionados, con validación, backups atómicos y rollback.
+La tabla distingue el código existente del cumplimiento completo de cada spec. Que exista una implementación parcial no implica que la feature esté terminada.
 
-## Funcionalidades previstas
+| Área | Código presente (no implica cumplimiento completo) | Limitaciones verificadas y validación pendiente | Spec |
+| --- | --- | --- | --- |
+| Núcleo TUI | Modelo raíz, navegación, coordinador, componentes, seis pantallas, temas, logging y goldens | Integración root y QA PTY/terminal pendientes de validación final; OSC 11 no está cableado al arranque (`auto` usa fallback `dark`); rendimiento sin medir | [001](specs/001-core-tui/spec.md) |
+| Escaneo | Modelos, parsers `iw`/`wpa_cli`/`rfkill`, agrupación, filtro/orden, radio, backend fake, vista Networks y refresco automático pausable | `Interfaces` ejecuta `iw dev`, por lo que el flujo completo aún requiere `iw` aunque `Scan` tenga fallback a `wpa_cli`; BSSID no es editable en la UI; suite final y QA con hardware pendientes | [002](specs/002-wifi-scanning/spec.md) |
+| Conexión | Pipeline, backend nativo de conexión/verificación, credenciales redactadas, SSID oculto editable, Advanced settings, campos Enterprise/TLS y vistas de progreso/resultado | El hook `CredentialRetry` no se asigna en `startConnect`; la restauración de snapshot no reactiva por sí sola una conexión previa; integración root, pruebas finales y QA real pendientes | [003](specs/003-connection-flow/spec.md) |
+| Gestión | Parsers/escritores WPA/dhcpcd, metadatos, validadores, `ProfileStore`, backend nativo y editores Saved/Interface con campos avanzados | El borrado de perfiles ajenos sigue rechazado (difiere de la propuesta abierta); BSSID no es editable; validación final de tests nativos y QA de archivos/radio/hostname pendientes | [004](specs/004-network-management/spec.md) |
+| Orquestación | Contrato `Backend`, runner real/fake, backend nativo/fake, servicios runit/systemd/OpenRC, lock, estado, snapshots, configstore y archivos de tests | Suite y cobertura finales sin validar; no se detecta la ruta WPA desde el proceso; QA en init reales pendiente | [005](specs/005-system-orchestration/spec.md) |
+| Diagnóstico | Catálogo `E001`–`E018`, motor, políticas, informes texto/JSON, asistente, helpers de snapshot, pantallas y tests | Los checks completos son agregadores (10 entradas), no los checks independientes exigidos; no hay check `dmesg`, logs del sistema ni portapapeles; restauración al arrancar no conectada; varias remediaciones nativas no implementadas; exportación TUI cableada mediante `interactiveReportExporter`, pendiente de validación; QA pendiente | [006](specs/006-diagnostics-recovery/spec.md) |
+| CLI y ajustes | Flags, precedencia, TOML propio, guardado atómico, versión, códigos `0`–`7`, exportación CLI, modelo Settings y tests | Settings no expone todos los timeouts/preferencias; `ConfigPath` vacío puede impedir guardar; la ayuda omite `WPA_TUI_LOG_FILE`/`WPA_TUI_LOG_LEVEL`; la exportación TUI está cableada pero pendiente de validación; el comportamiento ante TOML corrupto y los builds/QA finales quedan pendientes de revisión | [007](specs/007-cli-config-settings/spec.md) |
 
-| Área | Qué incluye | Spec |
-| --- | --- | --- |
-| Núcleo TUI | Navegación teclado-first, cabecera de estado, ayuda contextual, modales, toasts, temas, `NO_COLOR`, modo ASCII, modo solo lectura | [001-core-tui](specs/001-core-tui/spec.md) |
-| Escaneo | Redes en vivo con SSID, seguridad, señal, banda, canal, guardadas, conectadas, ocultas, multi-interfaz, estado de radio | [002-wifi-scanning](specs/002-wifi-scanning/spec.md) |
-| Conexión | Pipeline Preflight → Prepare → Authenticate → Address → Resolve/Routes → Verify → Done; credenciales WPA/WPA2/WPA3/WEP/abierta/Enterprise básico; IP estática/DHCP; verificación de internet y portal cautivo; rollback | [003-connection-flow](specs/003-connection-flow/spec.md) |
-| Gestión | Perfiles guardados (conectar, editar, olvidar, prioridad, autoconnect), IPv4/IPv6/DNS/rutas/MTU/MAC, radio on/off, interfaz up/down, hostname | [004-network-management](specs/004-network-management/spec.md) |
-| Orquestación | Backend abstracto, backend nativo Void/runit, servicios runit/systemd/OpenRC, privilegios, lock, escritura atómica, runner sin shell | [005-system-orchestration](specs/005-system-orchestration/spec.md) |
-| Diagnóstico | Checks de salud, catálogo `WPA-TUI-Exxx`, remediación con política `ask`/`safe-auto`/`off`, asistente "Why can't I connect?", informe exportable redactado | [006-diagnostics-recovery](specs/006-diagnostics-recovery/spec.md) |
-| CLI y ajustes | Flags, variables de entorno, TOML de usuario, pantalla Settings, códigos de salida, build estático, privacidad | [007-cli-config-settings](specs/007-cli-config-settings/spec.md) |
-
-Paridad detallada con `nmtui` y extras: [docs/nmtui-parity.md](docs/nmtui-parity.md).
+Los detalles y decisiones abiertas están en cada `spec.md`; `tasks.md` es la lista de trabajo pendiente de validación, no un informe de features terminadas.
 
 ## Stack técnico
 
-- **Lenguaje**: Go ≥ 1.26, binario estático `CGO_ENABLED=0` para `linux/amd64` y `linux/arm64`.
-- **TUI**: Bubble Tea + Bubbles + Lip Gloss.
-- **Backend nativo**: `wpa_supplicant`/`wpa_cli`/`wpa_passphrase`, `dhcpcd`, `iw`, `rfkill`, `ip`, `sv` (runit; también `systemctl`/`rc-service` según init).
-- **Sin daemon, sin shell intermedio, sin telemetría**.
+- **Lenguaje**: Go 1.26 (`go.mod`), binario estático con `CGO_ENABLED=0` para `linux/amd64` y `linux/arm64`.
+- **TUI**: `bubbletea v1.3.10`, `bubbles v0.21.0` y `lipgloss v1.1.0`, más dependencias transitivas.
+- **Backend nativo**: `wpa_supplicant`/`wpa_cli`, `dhcpcd`, `iw`, `rfkill`, `ip`, `hostname`/`hostnamectl` y `sv`/`systemctl`/`rc-service` según init.
+- **Configuración**: parser TOML mínimo propio; no hay dependencia TOML externa.
+- **Sin daemon, sin shell intermedio, sin telemetría y sin escalada interna de privilegios**.
+
+## Compilación y verificación
+
+Los comandos siguientes son la referencia de trabajo; no se afirma que pasen hasta que el coordinador valide el estado final:
+
+```bash
+gofmt -l .
+go vet ./...
+CGO_ENABLED=0 go test -count=1 ./...
+CGO_ENABLED=0 go build -trimpath \
+  -ldflags "-s -w -X main.version=dev -X main.commit=$(git rev-parse --short HEAD) -X main.date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  -o /tmp/opencode/wpa-tui ./cmd/wpa-tui
+```
+
+Cross-compilación:
+
+```bash
+GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -o /tmp/opencode/wpa-tui-amd64 ./cmd/wpa-tui
+GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -o /tmp/opencode/wpa-tui-arm64 ./cmd/wpa-tui
+```
+
+Las mutaciones reales requieren root. No se debe probar el binario contra la red, el hostname, la configuración o los servicios del sistema anfitrión; usar una máquina virtual o host aislado.
+
+## CLI y configuración presentes
+
+Flags implementados en `cmd/wpa-tui/options.go`:
+
+- `--backend <auto|native|networkmanager|iwd|connman>`; solo `auto` y `native` tienen backend en v1. Los otros devuelven error con código `3`.
+- `--interface <name>`, `--config <path>`, `--log-file <path>`.
+- `--no-color`, `--ascii`, `--debug`.
+- `--export-diagnostics <path>` y `--export-diagnostics-json`.
+- `--help`/`-h` y `--version`/`-v`.
+
+Variables reconocidas por el loader: `NO_COLOR`, `WPA_TUI_BACKEND`, `WPA_TUI_INTERFACE`, `WPA_TUI_CONFIG`, `WPA_TUI_DEBUG`, `WPA_TUI_LOG_FILE` y `WPA_TUI_LOG_LEVEL`. **Limitación**: la ayuda actual solo enumera las cinco primeras; debe sincronizarse.
+
+La configuración se lee de `$XDG_CONFIG_HOME/wpa-tui/config.toml` o, por defecto, `~/.config/wpa-tui/config.toml`. La precedencia es flags > entorno > TOML > defaults. El esquema y los defaults están en `internal/config/config.go` y en [la spec 007](specs/007-cli-config-settings/spec.md). Un archivo ausente es válido; las claves desconocidas, los valores semánticamente inválidos y muchas líneas malformadas generan avisos y se omiten. El parser es un subconjunto TOML mínimo, no un parser TOML completo: el comportamiento ante todos los casos de sintaxis corrupta debe revisarse antes de afirmar el fallback exigido por la spec.
+
+Códigos de salida: `0` éxito, `1` error genérico, `2` uso, `3` backend no disponible, `4` permiso denegado, `5` cancelado, `6` configuración inválida y `7` error de diagnóstico/exportación.
+
+## Estructura del código
+
+- `cmd/wpa-tui/`: flags, modos, señales, exportación y códigos de salida.
+- `internal/app/`: modelo Bubble Tea, reducción de mensajes, operaciones y coordinación.
+- `internal/app/screens/`: pantallas en archivos planos (`networks.go`, `saved.go`, `connect.go`, etc.).
+- `internal/ui/`: tema, estilos, layout y componentes.
+- `internal/connect/`: pipeline, etapas, eventos, credenciales, remediación y rollback.
+- `internal/diag/`: catálogo, checks, motor, remediación, informes, asistente y snapshots.
+- `internal/backend/`: contrato, modelos, errores y runners.
+- `internal/backend/native/`: implementación Linux/Void y servicios.
+- `internal/backend/fake/`: implementaciones deterministas para tests.
+- `internal/backend/parse/`: parsers de herramientas del sistema.
+- `internal/config/`: configuración de usuario, perfiles y paquetes `wpa`/`dhcpcd`.
+- `internal/logging/`, `internal/version/`: logging redactado y versión inyectada.
+- `testdata/fixtures/`: salidas saneadas o sintéticas para pruebas.
 
 ## Documentación SDD
 
-- [Constitución](.specify/memory/constitution.md) — principios no negociables del proyecto.
-- Plantillas SDD: [spec](.specify/templates/spec-template.md), [plan](.specify/templates/plan-template.md), [tasks](.specify/templates/tasks-template.md).
-- [AGENTS.md](AGENTS.md) — reglas operativas para agentes y desarrolladores: comandos, gates, convenciones, checklist.
-- Especificaciones (cada una con `spec.md`, `plan.md` y `tasks.md`):
-  - [001-core-tui](specs/001-core-tui/spec.md)
-  - [002-wifi-scanning](specs/002-wifi-scanning/spec.md)
-  - [003-connection-flow](specs/003-connection-flow/spec.md)
-  - [004-network-management](specs/004-network-management/spec.md)
-  - [005-system-orchestration](specs/005-system-orchestration/spec.md)
-  - [006-diagnostics-recovery](specs/006-diagnostics-recovery/spec.md)
-  - [007-cli-config-settings](specs/007-cli-config-settings/spec.md)
-- Documentación técnica:
-  - [docs/architecture.md](docs/architecture.md) — capas, contrato `Backend`, flujo, concurrencia, rutas y errores.
-  - [docs/backends.md](docs/backends.md) — stack Void/runit, matriz de comandos, bloques gestionados, servicios e init.
-  - [docs/ux-guide.md](docs/ux-guide.md) — pantallas, layout, keybindings, glosario y accesibilidad.
-  - [docs/nmtui-parity.md](docs/nmtui-parity.md) — paridad con nmtui y extras.
-  - [docs/error-catalog.md](docs/error-catalog.md) — catálogo `WPA-TUI-Exxx` y escaleras de remediación.
-  - [docs/testing-strategy.md](docs/testing-strategy.md) — pirámide de tests, fixtures, escenarios y QA manual.
+- [Constitución](.specify/memory/constitution.md).
+- Plantillas: [spec](.specify/templates/spec-template.md), [plan](.specify/templates/plan-template.md) y [tasks](.specify/templates/tasks-template.md).
+- [AGENTS.md](AGENTS.md): reglas operativas, comandos y checklist.
+- Specs: [001](specs/001-core-tui/spec.md), [002](specs/002-wifi-scanning/spec.md), [003](specs/003-connection-flow/spec.md), [004](specs/004-network-management/spec.md), [005](specs/005-system-orchestration/spec.md), [006](specs/006-diagnostics-recovery/spec.md) y [007](specs/007-cli-config-settings/spec.md).
+- Documentación técnica: [arquitectura](docs/architecture.md), [backends](docs/backends.md), [UX](docs/ux-guide.md), [paridad nmtui](docs/nmtui-parity.md), [errores](docs/error-catalog.md) y [pruebas](docs/testing-strategy.md).
 
-## Flujo de trabajo (SDD)
+El flujo sigue siendo SDD: constitución → spec → plan → tasks → implementación → verificación. Ninguna casilla debe cerrarse solo porque exista código: hacen falta las pruebas automatizadas correspondientes y, cuando la tarea lo exige, QA manual aislado anotado.
 
-1. **Constitución** → principios que toda feature debe cumplir.
-2. **Spec** → problema, historias de usuario, requisitos `FR-xxx`/`NFR-xxx`, criterios de aceptación y fuera de alcance.
-3. **Plan** → decisiones técnicas, estructura de archivos, contratos, riesgos y fases.
-4. **Tasks** → tareas por fases con checkboxes, dependencias y trazabilidad.
-5. **Implementación** → solo lo especificado; si aparece algo nuevo, primero se actualiza la spec.
-6. **Verificación** → `go test`, golden files, revisión estática y QA manual anotado en `tasks.md`.
+## Privacidad y salidas de red
 
-Ninguna feature se implementa sin su spec/plan/tasks aprobados. El orden recomendado de implementación es: 005 (base de backend) → 001 (shell TUI) → 002 (escaneo) → 004 (perfiles/interface) → 003 (conexión) → 006 (diagnóstico/remediación) → 007 (CLI/ajustes), ajustando dependencias según lo indicado en cada `tasks.md`.
+No hay telemetría, analytics ni envío automático de informes. Las salidas de red previstas en el código actual son:
 
-## Privacidad
+1. Operaciones Wi-Fi normales de escaneo y asociación.
+2. Comprobación del gateway mediante tabla de vecinos y, como fallback, conexiones TCP a los puertos `53` y `80` del gateway, sin datos de aplicación.
+3. Resolución del host configurado en `verify_dns_host` (default `example.com`).
+4. Petición HTTP(S) a `verify_http_url` (default `http://connectivitycheck.gstatic.com/generate_204`) para conectividad y portal cautivo.
 
-Sin telemetría, sin analytics y sin envío de informes. Las únicas salidas de red son las comprobaciones configurables de conectividad y portal cautivo (gateway, DNS de verificación, HTTP de verificación), que pueden desactivarse en Settings. Ver [docs/architecture.md](docs/architecture.md#8-privacidad-y-red).
+Con `verify_internet=false` se omiten DNS, HTTP y portal; la comprobación del gateway sigue formando parte de la verificación. Los informes se generan localmente y aplican redacción; no se envían a ningún servidor.
 
 ## Licencia y autoría
 
-- Licencia: **GPL-3.0-or-later** (ver [LICENSE](LICENSE)).
+- Licencia: **GPL-3.0-or-later** ([LICENSE](LICENSE)).
 - Autor y mantenedor: **k4wai1**.

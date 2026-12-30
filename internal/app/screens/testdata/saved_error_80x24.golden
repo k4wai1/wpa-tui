@@ -1,0 +1,7 @@
+[x] Could not read configuration
+
+[WPA-TUI-E006] Invalid configuration
+Could not parse wpa_supplicant.conf.
+Action: Check the file syntax.      
+
+Press r to retry · Open Diagnostics for details
