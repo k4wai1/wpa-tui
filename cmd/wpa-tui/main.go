@@ -19,6 +19,7 @@ import (
 	"github.com/k4wai1/wpa-tui/internal/config"
 	"github.com/k4wai1/wpa-tui/internal/diag"
 	"github.com/k4wai1/wpa-tui/internal/logging"
+	"github.com/k4wai1/wpa-tui/internal/recovery"
 	versioninfo "github.com/k4wai1/wpa-tui/internal/version"
 )
 
@@ -40,14 +41,25 @@ const (
 )
 
 type backendFactory func(config.Config) (backend.Backend, error)
-type tuiRunner func(backend.Backend, config.Config, *logging.Logger, string) error
+
+// startupRecovery carries the outcome of the one-shot pending-operation
+// recovery performed before the TUI starts.
+type startupRecovery struct {
+	Result *recovery.Result
+	Err    error
+}
+
+type tuiRunner func(backend.Backend, config.Config, *logging.Logger, string, startupRecovery) error
 
 func main() {
 	os.Exit(run(os.Args[1:], environment(), os.Stdout, os.Stderr))
 }
 
 func run(args []string, env map[string]string, stdout, stderr io.Writer) int {
-	return runWithDeps(args, env, stdout, stderr, defaultBackend, runTUI)
+	factory := func(cfg config.Config) (backend.Backend, error) {
+		return defaultBackendWithEnv(cfg, env)
+	}
+	return runWithDeps(args, env, stdout, stderr, factory, runTUI)
 }
 
 func runWithDeps(args []string, env map[string]string, stdout, stderr io.Writer, factory backendFactory, startTUI tuiRunner) (code int) {
@@ -151,7 +163,8 @@ func runWithDeps(args []string, env map[string]string, stdout, stderr io.Writer,
 		fmt.Fprintf(stdout, "Diagnostics written to %s\n", opts.ExportPath)
 		return exitOK
 	}
-	if err := startTUI(b, cfg, logger, configPath); err != nil {
+	startup := runStartupRecovery(b, env, cfg, logger)
+	if err := startTUI(b, cfg, logger, configPath, startup); err != nil {
 		switch {
 		case errors.Is(err, context.Canceled):
 			return exitCanceled
@@ -188,10 +201,16 @@ func shortFlag(name string) string {
 }
 
 func defaultBackend(cfg config.Config) (backend.Backend, error) {
+	return defaultBackendWithEnv(cfg, environment())
+}
+
+func defaultBackendWithEnv(cfg config.Config, env map[string]string) (backend.Backend, error) {
 	if cfg.Backend != "auto" && cfg.Backend != "native" {
 		return nil, fmt.Errorf("backend %q is not implemented in v1", cfg.Backend)
 	}
+	recoveryDir, _ := config.DefaultStateDir(env)
 	b := native.NewBackend(nil, native.Options{
+		RecoveryDir:    recoveryDir,
 		CommandTimeout: cfg.Timeouts.Command,
 		ScanTimeout:    cfg.Timeouts.Command,
 		AuthTimeout:    cfg.Timeouts.Authenticate,
@@ -312,7 +331,45 @@ func writeFileAtomic(path string, data []byte, mode os.FileMode) error {
 	return dir.Sync()
 }
 
-func runTUI(b backend.Backend, cfg config.Config, logger *logging.Logger, configPath string) (err error) {
+// runStartupRecovery restores or reverts a pending operation before the UI is
+// shown. It never blocks the TUI: failures are logged and returned as a result
+// so the interface can surface them as a non-blocking notice.
+func runStartupRecovery(b backend.Backend, env map[string]string, cfg config.Config, logger *logging.Logger) startupRecovery {
+	if b == nil {
+		return startupRecovery{}
+	}
+	stateDir, err := config.DefaultStateDir(env)
+	if err != nil {
+		logger.Warn("%s", err.Error())
+		return startupRecovery{Err: backend.Normalize(err)}
+	}
+	service := recovery.NewService(b, recovery.NewStore(stateDir))
+	if cfg.Timeouts.Command > 0 {
+		service.Timeout = cfg.Timeouts.Command
+	}
+	service.Log = func(level, message string) {
+		switch level {
+		case "error":
+			logger.Error("%s", message)
+		case "warn":
+			logger.Warn("%s", message)
+		default:
+			logger.Info("%s", message)
+		}
+	}
+	if provider, ok := b.(interface{ OperationLocker() backend.Locker }); ok {
+		service.Locker = provider.OperationLocker()
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), service.Timeout)
+	defer cancel()
+	result, recoveryErr := service.RestoreOnStartup(ctx)
+	if recoveryErr == nil && result.Outcome == recovery.OutcomeNoop {
+		logger.Info("%s", result.Message)
+	}
+	return startupRecovery{Result: &result, Err: recoveryErr}
+}
+
+func runTUI(b backend.Backend, cfg config.Config, logger *logging.Logger, configPath string, startup startupRecovery) (err error) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			err = fmt.Errorf("the interface stopped unexpectedly; restart wpa-tui")
@@ -325,6 +382,16 @@ func runTUI(b backend.Backend, cfg config.Config, logger *logging.Logger, config
 	model.ExportReport = interactiveReportExporter
 	model.Interface = cfg.Interface
 	model.Debug = cfg.Debug
+	if startup.Err != nil {
+		model.QueueStartupNotice(app.ToastError, backend.Normalize(startup.Err).Presentation(cfg.Debug))
+	} else if startup.Result != nil {
+		switch startup.Result.Outcome {
+		case recovery.OutcomeRestored:
+			model.QueueStartupNotice(app.ToastSuccess, startup.Result.Message)
+		case recovery.OutcomeNonRestorable:
+			model.QueueStartupNotice(app.ToastWarning, startup.Result.Message)
+		}
+	}
 	program := tea.NewProgram(model, tea.WithAltScreen(), tea.WithContext(ctx))
 	_, err = program.Run()
 	return err

@@ -129,6 +129,7 @@ type Model struct {
 	connectResponses   chan bool
 	connectContext     context.Context
 	confirmData        confirmationData
+	startupToastID     uint64
 }
 
 func NewModel(b backend.Backend) Model {
@@ -308,6 +309,10 @@ func (m Model) Init() tea.Cmd {
 		return nil
 	}
 	cmds := []tea.Cmd{m.RefreshStatus(), m.LoadProfiles(), m.LoadLogs()}
+	if m.startupToastID != 0 {
+		id := m.startupToastID
+		cmds = append(cmds, tea.Tick(6*time.Second, func(time.Time) tea.Msg { return ClearToastMsg{ID: id} }))
+	}
 	if m.autoScanEligible() {
 		generation, interval := m.autoScanGeneration, m.scanRefreshInterval()
 		cmds = append(cmds, m.scheduleTick(interval, func(time.Time) tea.Msg {
@@ -315,6 +320,21 @@ func (m Model) Init() tea.Cmd {
 		}))
 	}
 	return tea.Batch(cmds...)
+}
+
+// QueueStartupNotice shows a startup message (for example the result of
+// pending-operation recovery) without blocking the UI. Error notices stay
+// visible until dismissed; informational notices clear automatically.
+func (m *Model) QueueStartupNotice(severity ToastSeverity, message string) {
+	if message == "" {
+		return
+	}
+	m.nextToast++
+	toast := Toast{ID: m.nextToast, Severity: severity, Message: message, Sticky: severity == ToastError}
+	m.Toasts = append(m.Toasts, toast)
+	if !toast.Sticky {
+		m.startupToastID = toast.ID
+	}
 }
 
 func (m *Model) Notify(severity ToastSeverity, message string) tea.Cmd {

@@ -202,6 +202,11 @@ var catalog = []ErrorSpec{
 		Cause:  "The security type is not supported by wpa-tui or the tool.",
 		Action: "Configure the network manually or update wpa-tui.",
 	},
+	{
+		Code: "WPA-TUI-E019", Title: "Pending operation snapshot invalid", Layer: "Recovery", Severity: SeverityError,
+		Cause:  "The pending operation snapshot is corrupt, incomplete, or does not match pending-op.json.",
+		Action: "Review the snapshot in the state directory or restore the configuration manually; pending-op.json was kept for manual review.",
+	},
 }
 
 var catalogByCode = func() map[string]ErrorSpec {

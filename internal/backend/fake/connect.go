@@ -436,6 +436,23 @@ func (b *Backend) PendingSnapshot(ctx context.Context) (backend.Snapshot, bool, 
 	return cloneSnapshot(*b.PendingValue), true, nil
 }
 
+// CompletePending marks the finished operation as completed and drops the
+// in-memory pending snapshot, matching the native persistence contract.
+func (b *Backend) CompletePending(ctx context.Context, id string) error {
+	if err := b.beginContext(ctx, "CompletePending", id); err != nil {
+		return err
+	}
+	if err := b.mutationAllowed(); err != nil {
+		return err
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.PendingValue != nil && (id == "" || b.PendingValue.ID == id) {
+		b.PendingValue = nil
+	}
+	return nil
+}
+
 func (b *Backend) Diagnose(ctx context.Context, quick bool) ([]backend.HealthCheck, error) {
 	if err := b.beginContext(ctx, "Diagnose", fmt.Sprint(quick)); err != nil {
 		return nil, err

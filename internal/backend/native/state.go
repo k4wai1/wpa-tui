@@ -4,22 +4,22 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"time"
 
 	"github.com/k4wai1/wpa-tui/internal/backend"
+	"github.com/k4wai1/wpa-tui/internal/recovery"
 )
 
-// StateStore owns mutable application state. Snapshot payloads are separate
-// 0600 files; pending-op.json contains metadata only and never configuration
-// bytes or credentials.
+// StateStore owns mutable application state. networks.json stays in Dir; the
+// recovery manifest (pending-op.json) and snapshots live in PendingDir, which
+// defaults to Dir for tests and standalone callers.
 type StateStore struct {
-	Dir string
-	Now func() time.Time
+	Dir        string
+	PendingDir string
+	Now        func() time.Time
 }
 
 func NewStateStore(dir string) *StateStore {
@@ -65,6 +65,41 @@ func (s *StateStore) LoadJSON(name string, value any) error {
 	return nil
 }
 
+func (s *StateStore) pendingDir() string {
+	if s.PendingDir != "" {
+		return s.PendingDir
+	}
+	return s.Dir
+}
+
+// recoveryStore returns the persistent recovery store used for pending-op.json
+// and snapshot payloads.
+func (s *StateStore) recoveryStore() *recovery.Store {
+	store := recovery.NewStore(s.pendingDir())
+	store.Now = s.Now
+	return store
+}
+
+// SaveSnapshot delegates snapshot persistence to the recovery store.
+func (s *StateStore) SaveSnapshot(snapshot backend.Snapshot) error {
+	return s.recoveryStore().SaveSnapshot(snapshot)
+}
+
+// PendingSnapshot delegates pending-snapshot lookup to the recovery store.
+func (s *StateStore) PendingSnapshot() (backend.Snapshot, bool, error) {
+	return s.recoveryStore().PendingSnapshot()
+}
+
+// ClearPending delegates pending-operation cleanup to the recovery store.
+func (s *StateStore) ClearPending(id string) error {
+	return s.recoveryStore().ClearPending(id)
+}
+
+// CompletePending marks a finished operation as completed in the recovery store.
+func (s *StateStore) CompletePending(id string) error {
+	return s.recoveryStore().CompletePending(id)
+}
+
 func writeFileAtomic(path string, data []byte, perm os.FileMode) error {
 	dir := filepath.Dir(path)
 	temp, err := os.CreateTemp(dir, ".state-*")
@@ -92,129 +127,6 @@ func writeFileAtomic(path string, data []byte, perm os.FileMode) error {
 		return err
 	}
 	return syncDirectory(dir)
-}
-
-type pendingManifest struct {
-	ID        string    `json:"id"`
-	CreatedAt time.Time `json:"created_at"`
-	Pending   bool      `json:"pending"`
-}
-
-func (s *StateStore) SaveSnapshot(snapshot backend.Snapshot) error {
-	if err := s.ensure(); err != nil {
-		return err
-	}
-	if snapshot.ID == "" {
-		snapshot.ID = newSnapshotID()
-	}
-	if filepath.Base(snapshot.ID) != snapshot.ID || snapshot.ID == "." || snapshot.ID == ".." {
-		return fmt.Errorf("invalid snapshot ID")
-	}
-	if snapshot.CreatedAt.IsZero() {
-		now := time.Now
-		if s.Now != nil {
-			now = s.Now
-		}
-		snapshot.CreatedAt = now()
-	}
-	dir := filepath.Join(s.Dir, "snapshots", snapshot.ID)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
-	}
-	// Manifest order is sorted to make state reproducible.
-	paths := make([]string, 0, len(snapshot.Files))
-	for path := range snapshot.Files {
-		paths = append(paths, path)
-	}
-	sort.Strings(paths)
-	manifestFiles := make(map[string]string, len(paths))
-	for index, path := range paths {
-		name := fmt.Sprintf("%04d", index)
-		if err := writeFileAtomic(filepath.Join(dir, name), snapshot.Files[path], 0o600); err != nil {
-			return fmt.Errorf("write snapshot: %w", err)
-		}
-		manifestFiles[name] = path
-	}
-	payload := struct {
-		backend.Snapshot
-		FileNames map[string]string `json:"file_names"`
-	}{Snapshot: snapshot, FileNames: manifestFiles}
-	payload.Files = nil
-	data, err := json.Marshal(payload)
-	if err != nil {
-		return err
-	}
-	if err := writeFileAtomic(filepath.Join(dir, "snapshot.json"), data, 0o600); err != nil {
-		return err
-	}
-	manifest := pendingManifest{ID: snapshot.ID, CreatedAt: snapshot.CreatedAt, Pending: true}
-	return s.SaveJSON("pending-op.json", manifest)
-}
-
-func (s *StateStore) PendingSnapshot() (backend.Snapshot, bool, error) {
-	var manifest pendingManifest
-	if err := s.LoadJSON("pending-op.json", &manifest); errors.Is(err, os.ErrNotExist) {
-		return backend.Snapshot{}, false, nil
-	} else if err != nil {
-		return backend.Snapshot{}, false, err
-	}
-	if !manifest.Pending {
-		return backend.Snapshot{}, false, nil
-	}
-	snapshot, err := s.loadSnapshot(manifest.ID)
-	return snapshot, err == nil, err
-}
-
-func (s *StateStore) loadSnapshot(id string) (backend.Snapshot, error) {
-	if id == "" || filepath.Base(id) != id {
-		return backend.Snapshot{}, fmt.Errorf("invalid snapshot ID")
-	}
-	dir := filepath.Join(s.Dir, "snapshots", id)
-	data, err := os.ReadFile(filepath.Join(dir, "snapshot.json"))
-	if err != nil {
-		return backend.Snapshot{}, err
-	}
-	var payload struct {
-		backend.Snapshot
-		FileNames map[string]string `json:"file_names"`
-	}
-	if err := json.Unmarshal(data, &payload); err != nil {
-		return backend.Snapshot{}, err
-	}
-	snapshot := payload.Snapshot
-	snapshot.Files = make(map[string][]byte, len(payload.FileNames))
-	for name, path := range payload.FileNames {
-		if filepath.Base(name) != name {
-			return backend.Snapshot{}, fmt.Errorf("invalid snapshot file name")
-		}
-		contents, err := os.ReadFile(filepath.Join(dir, name))
-		if err != nil {
-			return backend.Snapshot{}, err
-		}
-		snapshot.Files[path] = contents
-	}
-	return snapshot, nil
-}
-
-func (s *StateStore) ClearPending(id string) error {
-	if id != "" && (filepath.Base(id) != id || id == "." || id == "..") {
-		return fmt.Errorf("invalid snapshot ID")
-	}
-	var manifest pendingManifest
-	if err := s.LoadJSON("pending-op.json", &manifest); err == nil && id != "" && manifest.ID != id {
-		return nil
-	} else if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return err
-	}
-	if err := os.Remove(filepath.Join(s.Dir, "pending-op.json")); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return err
-	}
-	if id != "" {
-		if err := os.RemoveAll(filepath.Join(s.Dir, "snapshots", id)); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 func newSnapshotID() string {

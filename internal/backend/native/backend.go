@@ -19,6 +19,7 @@ type Options struct {
 	Services    ServiceController
 
 	StateDir     string
+	RecoveryDir  string
 	RuntimeDir   string
 	BackupDir    string
 	WPAConfig    string
@@ -145,6 +146,9 @@ func NewBackend(runner backend.Runner, optionValues ...Options) *Backend {
 	if b.state.Now == nil {
 		b.state.Now = options.Now
 	}
+	if options.RecoveryDir != "" {
+		b.state.PendingDir = options.RecoveryDir
+	}
 	b.services = options.Services
 	if b.services == nil {
 		manager := NewServiceManager(initSystem, runner)
@@ -164,6 +168,9 @@ func mergeOptions(defaults, supplied Options) Options {
 	// path fields retain safe documented defaults.
 	if supplied.StateDir != "" {
 		defaults.StateDir = supplied.StateDir
+	}
+	if supplied.RecoveryDir != "" {
+		defaults.RecoveryDir = supplied.RecoveryDir
 	}
 	if supplied.RuntimeDir != "" {
 		defaults.RuntimeDir = supplied.RuntimeDir
