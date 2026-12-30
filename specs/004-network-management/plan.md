@@ -28,11 +28,9 @@ internal/backend/native/
   radio.go                     # rfkill (compartido con 002)
   interface.go                 # ip link, estado, MAC, driver
   hostname.go                  # hostname/hostnamectl + /etc/hostname atómico
-internal/app/screens/saved/
-  model.go, update.go, view.go # lista, acciones, confirmaciones
-  editor.go                    # formulario por secciones con validación en vivo y diff
-internal/app/screens/interface/
-  model.go, update.go, view.go # radio, interfaces, enlace, hostname
+internal/app/screens/saved.go        # lista, acciones, confirmaciones y editor
+internal/app/screens/profile_form.go # campos avanzados y validación compartida
+internal/app/screens/interface.go    # radio, interfaces, enlace y hostname
 testdata/fixtures/
   wpa_supplicant.conf.mixed    # bloques gestionados y ajenos, comentarios, enterprise
   dhcpcd.conf.mixed

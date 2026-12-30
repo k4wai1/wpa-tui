@@ -53,7 +53,7 @@ CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=dev -X main.com
   - `internal/config/` — configuración de usuario, TOML, defaults, perfiles y paquetes `wpa`/`dhcpcd`.
   - `internal/logging/` — buffer de logs con redacción.
   - `internal/version/` — versión inyectada por ldflags.
-  - `testdata/fixtures/` — salidas reales saneadas de herramientas del sistema.
+  - `testdata/fixtures/` — salidas reales saneadas o sintéticas de herramientas del sistema.
 - **Licencia**: `LICENSE` (GPL-3.0-or-later).
 
 ## Reglas de código (al implementar)

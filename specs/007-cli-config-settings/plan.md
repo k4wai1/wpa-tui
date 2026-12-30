@@ -3,7 +3,7 @@
 - **Feature ID**: 007-cli-config-settings
 - **Spec**: `specs/007-cli-config-settings/spec.md`
 - **Estado**: En revisión
-- **Seguimiento**: existe parser TOML propio y modelo Settings con tests; quedan preferencias/timeouts, `ConfigPath`, validación de exportación TUI, ayuda, revisión de TOML corrupto y builds/QA finales. Ver `spec.md`.
+- **Seguimiento**: existe parser TOML propio y modelo Settings con tests. `main.go` ya resuelve la ruta XDG por defecto y `options.go` ya documenta las variables de log, ambos con tests; quedan preferencias/timeouts, validación de exportación TUI, revisión de TOML corrupto y builds/QA finales. Ver `spec.md`.
 - **Fecha**: 2026-12-30
 - **Constitución**: v0.1.0
 
@@ -14,18 +14,19 @@
 ## Arquitectura / estructura de archivos
 
 ```
-cmd/wpa-tui/main.go            # parseo de flags, --help, --version, códigos de salida
+cmd/wpa-tui/main.go, options.go # flags, --help, --version, exportación y códigos de salida
 internal/config/
   config.go                    # struct Config, defaults, validación
   load.go                      # precedencia flags > env > TOML > defaults
   save.go                      # escritura atómica del TOML de usuario
-  toml.go                      # parser/escritor TOML mínimo (o dependencia justificada)
-internal/app/screens/settings/
-  model.go, update.go, view.go # formulario de ajustes, defaults, restaurar, validación
-internal/version/version.go    # Version, Commit, Date inyectables por ldflags
+  toml.go                      # parser/escritor TOML mínimo propio
+internal/app/screens/settings.go # formulario de ajustes, defaults, restaurar y validación
+internal/app/settings.go        # conversión y persistencia de valores de Settings
+internal/version/version.go     # Version, Commit, Date inyectables por ldflags
 ```
 
-- **Responsabilidades**:
+- **Responsabilidades y estructura real**:
+  - Settings está en `internal/app/screens/settings.go`; no existe el subdirectorio `internal/app/screens/settings/` previsto inicialmente.
   - `internal/config`: única fuente de defaults y validación; no conoce la UI ni el backend.
   - `cmd/wpa-tui`: decide modo TUI vs `--help`/`--version`/`--export-diagnostics` y traduce errores a códigos de salida.
   - Pantalla Settings: edita `Config`, valida y persiste; no implementa reglas de negocio.

@@ -15,25 +15,20 @@ Un orquestador `internal/connect` ejecuta el pipeline de etapas como una máquin
 
 ```
 internal/connect/
-  pipeline.go                  # definición de etapas, orden, timeouts y ejecución
-  stage_preflight.go           # comprobaciones previas y captura del estado inicial
-  stage_prepare.go             # rfkill, link up, servicio y control interface
-  stage_authenticate.go        # validación, escritura de perfil y asociación
-  stage_address.go             # DHCP o estática y reintentos
-  stage_resolve.go             # ruta por defecto y DNS
-  stage_verify.go              # gateway, DNS, HTTP y portal cautivo
+  pipeline.go, stages.go       # definición de etapas, orden, timeouts y ejecución
+  credentials.go               # validación y reintento de credenciales
+  remediation.go               # políticas y escalera de remediación
   rollback.go                  # restauración de backups y estado previo
-  events.go                    # eventos de progreso consumidos por la UI
+  events.go, result.go         # eventos de progreso y resultado para la UI
 internal/backend/
   credentials.go               # tipos Secret/Password con redacción
   connect.go                   # métodos Connect/Disconnect/Associate del contrato
 internal/backend/native/
   connect.go                   # wpa_cli/wpa_supplicant, dhcpcd, ip, verificación
   verify.go                    # gateway, DNS, HTTP, portal
-internal/app/screens/connect/
-  wizard.go                    # pasos: credenciales, avanzado, progreso, resultado
-  credentials.go               # entrada oculta con revelado temporal y validación
-  progress.go                  # lista de etapas, tiempos, reparaciones, cancelar
+internal/app/screens/connect.go      # credenciales, avanzado, progreso y resultado
+internal/app/screens/profile_form.go # campos avanzados compartidos con el editor
+internal/app/profiles.go             # adaptación de la solicitud al pipeline
 testdata/fixtures/
   wpa_cli-status.txt           # salidas de wpa_cli status en varios estados
   dhcpcd-log.txt

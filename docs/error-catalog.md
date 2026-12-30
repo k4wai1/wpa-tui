@@ -1,6 +1,6 @@
 # Catálogo de errores `WPA-TUI-Exxx`
 
-Fuente de referencia para la UI, el orquestador de conexión, el motor de diagnóstico y los tests. El código del catálogo (`internal/diag/catalog.go`) y este documento deben mantenerse sincronizados (test de sincronía en la spec 006).
+Fuente de referencia para la UI, el orquestador de conexión, el motor de diagnóstico y los tests. El catálogo declarado está en `internal/diag/catalog.go`; este documento debe mantenerse sincronizado con él. Los tests de `internal/diag/catalog_test.go` validan códigos, metadatos y clasificación, pero no se ha localizado un test que compare automáticamente este Markdown con el catálogo Go.
 
 ## Convenciones
 
@@ -8,10 +8,10 @@ Fuente de referencia para la UI, el orquestador de conexión, el motor de diagn�
 - **Severidad**: `info`, `warning`, `error`, `critical`.
 - **Remediaciones**: escalera ordenada de intentos; cada una se clasifica como:
   - `safe`: no interrumpe conexiones ni cambia configuración fuera de lo gestionado; puede aplicarse automáticamente según política.
-  - `disruptive`: puede cortar una conexión activa o cambiar servicios del sistema; requiere confirmación explícita (nunca en `safe-auto`).
+  - `disruptive`: puede cortar una conexión activa o cambiar servicios del sistema; requiere confirmación explícita.
   - `destructive`: elimina o sobrescribe configuración/estado; requiere confirmación explícita y nunca se aplica automáticamente.
-- **Política**: `ask` (por defecto: ofrece `safe` y pregunta por el resto), `safe-auto` (aplica `safe` sin preguntar), `off` (solo informa).
-- **Límites**: máximo 2 intentos por remediación y 4 por operación (configurable); backoff entre intentos.
+- **Política implementada en `diag.Remediator`**: `ask` requiere confirmación para todas las remediaciones; `safe-auto` aplica las `safe` sin preguntar y solicita confirmación para `disruptive`/`destructive`; `off` no aplica ninguna. La spec 006 también contiene formulaciones sobre `safe-auto` que deben armonizarse con este comportamiento antes de cerrar la feature.
+- **Límites**: los defaults son 2 intentos por remediación y 4 por operación, con backoff; `MaxAttempts` de cada entrada acota el intento cuando es válido. El catálogo Go no contiene remediaciones `destructive`, aunque el motor las contempla para specs sintéticas.
 
 ## Catálogo
 
@@ -36,40 +36,30 @@ Fuente de referencia para la UI, el orquestador de conexión, el motor de diagn�
 | `WPA-TUI-E017` | Operation timeout | Varias | error | Un comando o etapa superó su timeout | Reintentar; revisar Diagnostics/Logs |
 | `WPA-TUI-E018` | Unsupported security | Autenticación | error | Tipo de seguridad no soportado por wpa-tui o por la herramienta | Configurar la red manualmente o actualizar wpa-tui |
 
-## Remediaciones por código
+## Remediaciones declaradas y soporte nativo
 
-| Código | # | Remediación | Clase | Confirmación | Condición / notas |
-| --- | --- | --- | --- | --- | --- |
-| `E001` | 1 | `rfkill unblock wifi` y reintentar | safe | No en `safe-auto`; sí en `ask` si se ofrece | Solo soft-block |
-| `E002` | — | Ninguna automática | — | — | Explicar interruptor físico/BIOS |
-| `E003` | — | Abrir Diagnostics | — | — | No hay acción automática útil |
-| `E004` | 1 | Comprobar módulo/driver y sugerir paquete de firmware | — | — | Solo diagnóstico; no recarga driver automáticamente |
-| `E004` | 2 | Recargar driver (`modprobe -r` + `modprobe`) | disruptive | Sí | Solo si el usuario lo confirma explícitamente |
-| `E005` | 1 | `sv start wpa_supplicant` (o `systemctl`/`rc-service`) | safe | No | Esperar control interface real |
-| `E005` | 2 | `sv restart wpa_supplicant` | disruptive | Sí | Solo si está activo pero no responde |
-| `E005` | 3 | Verificar configuración de `ctrl_interface`/`-M` y avisar | — | — | Si falta, explicar y usar fallback |
-| `E006` | 1 | Restaurar último backup válido de la configuración | disruptive | Sí | Restaura archivo completo desde backup |
-| `E006` | 2 | Regenerar bloque gestionado desde `networks.json` | safe | No | Solo bloques de wpa-tui |
-| `E007` | 1 | Volver a pedir credenciales (máx. 3 intentos manuales) | safe | No | No reintentar con la misma contraseña automáticamente |
-| `E007` | 2 | Verificar tipo de seguridad detectado vs configurado | safe | No | Ajustar `key_mgmt` si procede |
-| `E008` | 1 | Re-escanear y reintentar si aparece | safe | No | Si no aparece, informar `out of range` |
-| `E009` | 1 | `dhcpcd -n <iface>` (renovar) | safe | No | Reintento con backoff |
-| `E009` | 2 | `sv restart dhcpcd` | disruptive | Sí | Si el servicio está activo pero no responde |
-| `E009` | 3 | Liberar y renovar lease (`dhcpcd -k` + `dhcpcd`) | disruptive | Sí | Evitar si hay otra interfaz dependiendo del servicio |
-| `E009` | 4 | Ofrecer configurar IP estática | — | — | Acción guiada al editor |
-| `E010` | 1 | Reaplicar configuración de interfaz/rutas | safe | No | Desde perfil o DHCP |
-| `E010` | 2 | Verificar gateway configurado | — | — | Si es inválido, abrir editor |
-| `E011` | 1 | Aplicar DNS del perfil o del DHCP a `resolv.conf` | safe | No | Respetar `dhcpcd` como gestor de `resolv.conf` |
-| `E011` | 2 | Probar DNS alternativo configurado por el usuario | safe | No | Solo si el usuario lo definió |
-| `E012` | 1 | Repetir verificación | safe | No | Una vez |
-| `E012` | 2 | Abrir Diagnostics | — | — | Sin cambios de configuración automáticos |
-| `E013` | 1 | Mostrar URL del portal y sugerir abrir navegador | — | — | No automatiza login |
-| `E014` | 1 | Detener/deshabilitar el gestor en conflicto | disruptive | Sí | Nunca automático; explicar impacto |
-| `E015` | 1 | Mostrar instrucción `sudo wpa-tui` | — | — | No escalar privilegios internamente |
-| `E016` | 1 | Mostrar paquete a instalar y abrir Diagnostics | — | — | No instalar paquetes automáticamente |
-| `E017` | 1 | Reintentar la etapa/comando una vez | safe | No | Respetar límites |
-| `E017` | 2 | Aumentar timeout en Settings (sugerencia) | — | — | Solo si es recurrente |
-| `E018` | 1 | Explicar limitación y ofrecer edición manual | — | — | Sin remediación automática |
+La columna «Remediación declarada» resume `ErrorSpec.Remedies` en `internal/diag/catalog.go`; no implica que el backend nativo pueda ejecutarla. «Soporte nativo observado» indica el comportamiento de `internal/backend/native/diagnose.go`. Las remediaciones disruptivas/destructivas siempre necesitan confirmación en el motor actual, también con `safe-auto`.
+
+| Código | Remediación declarada (índice base 0) | Clase / intentos | Soporte nativo observado |
+| --- | --- | --- | --- |
+| `E001` | Desbloquear radio con `rfkill` y reintentar (0) | safe / 2 | Implementada mediante `SetRadio(true)` |
+| `E002` | Ninguna | — | Solo explicación de bloqueo físico |
+| `E003` | Ninguna | — | Solo diagnóstico |
+| `E004` | Recargar módulo de driver (0) | disruptive / 1 | **No implementada**: devuelve `unsupported remedy`; recarga manual |
+| `E005` | Arrancar supplicant (0); reiniciar supplicant (1) | safe / 2; disruptive / 1 | Implementadas con control de servicio y `WaitReady` |
+| `E006` | Restaurar último backup (0); regenerar bloque gestionado (1) | disruptive / 1; safe / 2 | Implementadas para WPA; la regeneración reutiliza perfiles gestionados |
+| `E007` | Reintroducir credenciales (0); verificar seguridad (1) | safe / 3; safe / 1 | **Requieren contexto de conexión**; el backend nativo devuelve error si se invocan sin él |
+| `E008` | Re-escanear y reintentar (0) | safe / 2 | **Requiere SSID y solicitud original**; no está implementada como operación nativa autónoma |
+| `E009` | Renovar DHCP (0); reiniciar servicio (1); liberar y renovar (2) | safe / 2; disruptive / 1; disruptive / 1 | Implementadas mediante `ConfigureAddress`, control de servicio y `dhcpcd -k` |
+| `E010` | Reaplicar interfaz/rutas (0) | safe / 2 | Implementada mediante `reapplyAddress` y `Resolve` |
+| `E011` | Aplicar DNS de perfil/DHCP (0); probar DNS alternativo (1) | safe / 2; safe / 1 | (0) implementada mediante `reapplyAddress`; (1) **no implementada sin DNS alternativo del usuario** |
+| `E012` | Repetir verificación (0) | safe / 1 | Implementada mediante `Verify` |
+| `E013` | Ninguna | — | Mostrar URL y sugerir navegador; no automatiza login |
+| `E014` | Detener/deshabilitar gestor en conflicto (0) | disruptive / 1 | **No implementada** como operación nativa única; devuelve `unsupported remedy` |
+| `E015` | Ninguna | — | Mostrar instrucción de privilegios; no hay escalada interna |
+| `E016` | Ninguna | — | Mostrar herramienta/paquete; no instala paquetes |
+| `E017` | Reintentar etapa/comando (0) | safe / 1 | **Requiere contexto original**; no implementada como reintento nativo autónomo |
+| `E018` | Ninguna | — | Explicar limitación y edición manual |
 
 ## Flujo de presentación al usuario
 
@@ -83,7 +73,7 @@ Fuente de referencia para la UI, el orquestador de conexión, el motor de diagn�
 
 ```
 [WPA-TUI-E007] Authentication failed
-The password for "Diaz" was rejected by the network.
+The password for "ExampleNetwork" was rejected by the network.
 Action: Check the password and try again.
 ```
 
@@ -97,5 +87,5 @@ Action: Try again, check the router, or configure a static IP.
 ## Mantenimiento
 
 - Añadir un código nuevo implica: entrada en este catálogo, tipo en `internal/diag/catalog.go`, test de clasificación y, si aplica, remediación en `remediate.go` y en `specs/006-diagnostics-recovery/`.
-- Cambiar una remediación o su clase requiere actualizar este documento y el test de sincronía.
+- Cambiar una remediación o su clase requiere actualizar este documento, el catálogo Go y sus tests; también debe revisarse el soporte real de `native.ApplyRemedy`.
 - Los códigos no se eliminan; si dejan de usarse se marcan como obsoletos.

@@ -28,7 +28,7 @@ Pantallas y modales superpuestos: ayuda (`?`), confirmación, credenciales, edit
 
 ```
 ┌ wpa-tui ─ native · wlp2s0 · Wi-Fi: on ───────────────────────────────┐
-│ Connected: Diaz · 192.168.1.42 · ▂▄▆█ 78%            [root] [11:42]  │
+│ Connected: ExampleNetwork · 192.0.2.42 · ▂▄▆█ 78%            [root] [11:42]  │
 ├───────────────────────────────────────────────────────────────────────┤
 │ [1 Networks]  2 Saved  3 Interface  4 Diagnostics  5 Logs  6 Settings│
 ├───────────────────────────────────────────────────────────────────────┤
@@ -40,7 +40,7 @@ Pantallas y modales superpuestos: ayuda (`?`), confirmación, credenciales, edit
 └───────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Cabecera (2 líneas)**: backend, interfaz, estado de radio; estado de conexión (SSID o `Not connected`), IPv4, señal; indicadores de modo solo lectura y reloj.
+- **Cabecera (2 líneas)**: backend, interfaz, estado de radio; estado global, SSID o `Not connected`, IPv4 y señal. El mockup superior es solo una referencia: la implementación actual de `renderHeader` no muestra reloj ni un indicador `[root]` separado; el modo solo lectura se indica en pantallas/notificaciones según el flujo.
 - **Pestañas**: sección activa resaltada además de con color (inversa/negrita/subrayado).
 - **Contenido**: ocupa el espacio restante; si no cabe, lista con scroll y contador.
 - **Barra de ayuda contextual**: teclas relevantes del foco actual; cambia con modales y pantallas.
@@ -57,7 +57,7 @@ Pantallas y modales superpuestos: ayuda (`?`), confirmación, credenciales, edit
 | `disconnected` | `Not connected` | Acciones de conexión disponibles |
 | `no-internet` / `no-dns` / `no-gateway` | Aviso junto a `Connected` | Enlace a Diagnostics |
 | `captive-portal` | `Captive portal` | Aviso con URL del portal |
-| `read-only` | Banner `Read-only mode — run with sudo to make changes` | Mutaciones deshabilitadas con explicación |
+| `read-only` | Banner `Read-only mode — run with sudo to make changes` en las pantallas que lo renderizan; no es un banner separado de `renderHeader` | Mutaciones deshabilitadas con explicación |
 
 ## 4. Keybindings
 
@@ -91,26 +91,28 @@ Pantallas y modales superpuestos: ayuda (`?`), confirmación, credenciales, edit
 | Saved | `e` | Editar perfil |
 | Saved | `d` | Olvidar perfil (con confirmación) |
 | Saved | `a` | Alternar autoconnect |
-| Saved | `K`/`J` (o `Alt+↑/↓`) | Subir/bajar prioridad |
+| Saved | `K`/`J` | Subir/bajar prioridad |
 | Interface | `w` | Encender/apagar Wi-Fi (confirmación) |
 | Interface | `u`/`d` | Levantar/bajar enlace (confirmación si hay conexión) |
 | Interface | `e` | Editar hostname |
 | Interface | `i` | Seleccionar interfaz activa |
 | Diagnostics | `r` | Repetir todos los checks |
 | Diagnostics | `Enter` | Ver detalle del check / ejecutar remediación |
-| Diagnostics | `x` | Exportar informe |
+| Diagnostics | `x` | Exportar informe (cableado en `main`; pendiente de QA) |
+| Diagnostics | `w` | Abrir el asistente de conexión |
 | Logs | `f` | Activar/desactivar seguimiento |
 | Logs | `l` | Ciclar nivel mínimo (`debug`/`info`/`warn`/`error`) |
 | Logs | `c` | Limpiar la vista |
+| Logs | `/` | Filtrar eventos por texto |
 | Settings | `Enter`/`Space` | Cambiar valor / abrir editor |
 | Settings | `R` | Restaurar valores por defecto (confirmación) |
 
-> Los atajos definitivos se fijan en la implementación de cada spec y deben quedar reflejados en la ayuda `?` y en este documento. Las teclas indicadas aquí son la propuesta de referencia.
+> Los atajos se revisan contra la implementación actual. En el asistente de conexión, `Ctrl+A` abre **Advanced settings** y `Ctrl+R` muestra/oculta los campos secretos; `Tab` navega por los campos. La detección OSC 11, la acción `Connect` del asistente y la edición de BSSID siguen pendientes. Los mockups de este documento son referencias de diseño, no salida garantizada de la TUI actual.
 
 ### 4.3 Diálogos modales
 
 - **Confirmación**: título, consecuencia explícita, dos opciones (`Cancel` preseleccionado y la acción); `Esc` cancela; `Tab`/flechas mueven el foco; `Enter` solo actúa sobre la opción enfocada.
-- **Credenciales**: campo oculto con tecla de revelado temporal; validación en vivo; `Tab` entre campos; `Enter` confirma si es válido; `Esc` cancela el flujo y revierte.
+- **Credenciales**: campos ocultos con `Ctrl+R` para revelar/ocultar; validación al confirmar; `Tab` entre campos; `Ctrl+A` abre Advanced settings; `Enter` confirma si es válido; `Esc` cancela el flujo. El reintento automático mediante `CredentialRetry` no está cableado en `startConnect`, aunque el pipeline y la pantalla tienen lógica de reintento.
 - **Progreso**: lista de etapas con estado, spinner, tiempo transcurrido, reparaciones; `Esc`/`Ctrl+C` solicita cancelar (confirmación si ya se ha mutado configuración).
 - **Diff/vista previa**: muestra cambios en archivos del sistema antes de aplicar; `Enter` aplica, `Esc` cancela.
 
@@ -163,7 +165,7 @@ Pantallas y modales superpuestos: ayuda (`?`), confirmación, credenciales, edit
 
 ```
  Net        Signal  Security     Band      State
- Diaz       ▂▄▆█    WPA2         2.4 GHz   connected · saved
+ ExampleNetwork       ▂▄▆█    WPA2         2.4 GHz   connected · saved
  Office-5G  ▂▄▆_    WPA3         5 GHz
  Guest      ▂▄__    Open         2.4 GHz   saved
  Cafe       ▂___    WPA2/WPA3    5 GHz
@@ -173,13 +175,13 @@ Pantallas y modales superpuestos: ayuda (`?`), confirmación, credenciales, edit
 ### 8.2 Progreso de conexión
 
 ```
- Connecting to "Diaz"
+ Connecting to "ExampleNetwork"
  ─────────────────────────────────────────────────────────────
  [ok]      Preflight        root · wlp2s0 · radio on · service running
  [ok]      Prepare          interface up
  [repaired] Prepare         started wpa_supplicant (auto-repair 1/1)
  [ok]      Authenticate     associated (WPA2-PSK)
- [ok]      Address          DHCP 192.168.1.42/24 via 192.168.1.1
+ [ok]      Address          DHCP 192.0.2.42/24 via 192.0.2.1
  [ok]      Resolve/Routes   gateway and DNS ready
  [..]      Verify           checking internet access…
  ─────────────────────────────────────────────────────────────
@@ -198,7 +200,7 @@ Pantallas y modales superpuestos: ayuda (`?`), confirmación, credenciales, edit
 ### 8.4 Confirmación
 
 ```
- ┌ Forget "Diaz"? ─────────────────────────────┐
+ ┌ Forget "ExampleNetwork"? ─────────────────────────────┐
  │ This removes the saved profile and its       │
  │ credentials. You can reconnect by entering   │
  │ the password again.                          │
@@ -217,7 +219,11 @@ Pantallas y modales superpuestos: ayuda (`?`), confirmación, credenciales, edit
 | Logs | `No events yet` | — |
 | Settings | — | Error de validación junto al campo |
 
-## 10. Referencias
+## 10. Estado de implementación y QA
+
+La guía describe tanto la experiencia objetivo como la implementación en integración. En la revisión actual existen las seis secciones, refresco automático pausable, formularios avanzados y exportación TUI cableada, pero no se declara cumplida la spec completa: OSC 11 no está conectado al arranque, BSSID no es editable, el asistente no inicia `Connect`, faltan checks/logs del sistema y la restauración de snapshot no se ofrece al arrancar. No se ha ejecutado QA PTY/terminal ni QA manual aislado; **No ejecutado para no alterar la red, el hostname, la configuración o los servicios del sistema anfitrión; requiere QA manual aislado.**
+
+## 11. Referencias
 
 - `specs/001-core-tui/spec.md` — requisitos de shell, navegación y accesibilidad.
 - `docs/nmtui-parity.md` — qué acciones debe cubrir la UI para igualar a nmtui.

@@ -1,12 +1,12 @@
 # Estrategia de pruebas
 
-Referencia de verificación para todas las specs. Los gates de calidad y los comandos concretos se ejecutan cuando exista `go.mod` (ver `AGENTS.md`).
+Referencia de verificación para todas las specs. `go.mod` ya existe y hay implementación Go con tests unitarios, de integración y golden en varios paquetes. La presencia de estos archivos no demuestra que la suite completa pase, que se alcance la cobertura objetivo o que el QA PTY/hardware esté realizado; la validación final corresponde al coordinador.
 
 ## 1. Pirámide de pruebas
 
 | Nivel | Qué cubre | Herramientas | Dónde |
 | --- | --- | --- | --- |
-| Unitario puro | Parsers (`iw`, `wpa_cli`, `rfkill`, `wpa_supplicant.conf`, `dhcpcd.conf`), validadores, catálogo de errores, config/TOML, redacción de secretos, modelos | `go test`, `testdata/fixtures/` | `internal/backend/parse`, `internal/config`, `internal/diag`, `internal/logging` |
+| Unitario puro | Parsers (`iw`, `wpa_cli`, `rfkill`, `ip`, `dhcpcd -U`, `wpa_supplicant.conf`, `dhcpcd.conf`), validadores, catálogo de errores, config/TOML, redacción de secretos, modelos | `go test`, `testdata/fixtures/` | `internal/backend/parse`, `internal/config`, `internal/diag`, `internal/logging` |
 | Unitario con fakes | Runner fake, backend fake, reloj fake; pipeline de conexión, remediación, coordinador de operaciones, detección de init/capacidades | `go test` | `internal/connect`, `internal/diag`, `internal/backend/native`, `internal/app` |
 | Vistas / golden | Renderizado de cabecera, listas, modales, progreso, Diagnostics, Settings, editor, estados vacíos/error en varios tamaños y modos de color | golden files + `go test` | `internal/ui`, `internal/app/screens` |
 | Integración de componentes | Flujos completos con backend fake (conectar, fallar, cancelar, editar perfil, diagnosticar, exportar) | `go test` | `internal/app`, `internal/connect`, `internal/diag` |
@@ -15,13 +15,13 @@ Referencia de verificación para todas las specs. Los gates de calidad y los com
 
 ## 2. Reglas de aislamiento
 
-- Los tests **nunca** ejecutan comandos reales del sistema ni tocan `/etc`, `/var/lib` o `/run` reales. Todo se inyecta: `Runner` fake, `Backend` fake, directorios temporales (`t.TempDir()`), reloj fake.
-- Los tests **nunca** acceden a la red real. Las comprobaciones de gateway/DNS/HTTP/portal se simulan en el backend fake.
+- Como regla obligatoria, los tests no deben ejecutar comandos reales del sistema ni tocar `/etc`, `/var/lib` o `/run` reales. Deben inyectar `Runner`/`Backend` fake, directorios temporales (`t.TempDir()`) y reloj fake. `runner_exec_test.go` reejecuta únicamente el binario de test como proceso auxiliar; no invoca herramientas de red del anfitrión. Esta regla y su cumplimiento en toda la suite deben verificarse en la revisión final.
+- Como regla obligatoria, los tests no deben acceder a la red real; gateway/DNS/HTTP/portal se simulan con backend fake o funciones inyectadas. No se ha ejecutado una validación final que certifique el aislamiento de toda la suite.
 - Los fixtures son salidas reales **saneadas** (sin SSID personales, BSSID reales ni contraseñas) o sintéticas fieles al formato.
 - Los tests no requieren root ni `CAP_NET_ADMIN`; el modo root se simula con un inyector de UID efectivo.
 - Los golden files se actualizan solo con justificación en la spec/PR y revisando el diff.
 
-## 3. Fixtures previstos
+## 3. Fixtures previstos y estado actual
 
 | Fixture | Contenido | Spec |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ Referencia de verificación para todas las specs. Los gates de calidad y los com
 | `dhcpcd.conf.mixed` | Bloque gestionado por interfaz y configuración ajena | 004 |
 | `networks.json.sample` | Metadatos de perfiles | 004 |
 | `sv-status.txt`, `systemctl-show.txt`, `rc-service-status.txt` | Estados de servicio por init | 005 |
-| `dhcpcd-status.txt` | Estado de leases | 005 |
+| `dhcpcd-status.txt` | Salida sintética de `dhcpcd -U` con direcciones de documentación; presente y cubierta por `internal/backend/parse/dhcpcd_test.go`. La tarea de `tasks.md` sigue sin marcar hasta validación del coordinador. | 005 |
 | `dmesg-wifi-errors.txt` | Errores típicos de firmware/driver | 006 |
 | `iw-link.txt`, `ip-route.txt`, `resolv.conf.sample` | Estado de red para checks | 006 |
 
@@ -89,7 +89,7 @@ Referencia de verificación para todas las specs. Los gates de calidad y los com
 
 ## 5. Golden files
 
-- Se generan/actualizan con un flag de test explícito (p. ej. `-update`) y se revisan a mano.
+- Se generan/actualizan con mecanismo explícito y se revisan a mano: `UPDATE_GOLDEN=1` en `internal/ui` y `internal/app/screens`, y `-update` en `internal/app/view_test.go`.
 - Cada golden cubre un estado concreto y un tamaño; se evita un único golden gigante.
 - Incluyen cabecera, ayuda contextual, modal, progreso, resultado, Diagnostics, Logs, Settings, editor y estados vacíos/error.
 - Se comparan tal cual (sin normalizar espacios) para detectar regresiones de layout.
@@ -119,16 +119,23 @@ Checklist mínimo por release (anotar en `tasks.md` de la spec correspondiente: 
 | 17 | Diagnóstico completo | Checks y estados correctos; `r` repite |
 | 18 | Recuperación tras cierre inesperado | Snapshot pendiente detectado y restaurado |
 
-## 7. Gates automáticos (cuando exista `go.mod`)
+## 7. Gates automáticos (`go.mod` existente; validación final pendiente)
 
 ```sh
 gofmt -l .
 go vet ./...
 CGO_ENABLED=0 go test -count=1 ./...
-CGO_ENABLED=0 go build -trimpath -o /tmp/wpa-tui ./cmd/wpa-tui
+CGO_ENABLED=0 go build -trimpath -o /tmp/opencode/wpa-tui ./cmd/wpa-tui
 ```
 
 - Cobertura objetivo: ≥ 80 % en `internal/app`, `internal/ui`, `internal/connect`, `internal/diag`, `internal/config` y `internal/backend/native` (parsers/writers).
 - `git diff --check` limpio.
 - Revisión estática: `internal/ui` y `internal/app` sin `os/exec` ni rutas `/etc`, `/sys`, `/proc`.
 - Escaneo de secretos en el repo (cero contraseñas, tokens o datos personales reales en fixtures/docs).
+
+### Estado de automatización observado (2026-12-30)
+
+- Existen tests en `internal/app`, `internal/app/screens`, `internal/ui`, `internal/connect`, `internal/diag`, `internal/config`, `internal/backend`, `internal/backend/native` y `internal/backend/fake`, además de numerosos goldens en `internal/*/testdata`.
+- Medición local de esta revisión (2026-12-30, `CGO_ENABLED=0 go test -coverprofile=... ./...`): cobertura total 80.8 %; `internal/app` 92.2 %, `internal/ui` 95.0 %, `internal/connect` 82.5 %, `internal/diag` 86.2 %, `internal/config` 88.9 % y `internal/backend/native` 81.9 %. Los paquetes objetivo alcanzan el 80 % localmente; la validación final y el cierre de tareas corresponden al coordinador.
+- No se marca ninguna tarea de `tasks.md` como completada por esta revisión documental. La suite local pasa en verde, pero la validación final del coordinador sigue pendiente.
+- No se ha localizado una suite PTY en `cmd/wpa-tui` o `tests/pty`; el QA PTY/terminal y el QA manual aislado siguen pendientes. **No ejecutado para no alterar la red, el hostname, la configuración o los servicios del sistema anfitrión; requiere QA manual aislado.**

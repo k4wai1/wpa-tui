@@ -29,7 +29,7 @@ wpa-tui es un binario único en Go que ejecuta una TUI en la terminal y orquesta
 └──────────────────────────────────────────────────────────────┘
 ```
 
-Regla de dependencias: `app` y `ui` solo importan `backend` (contrato), `connect` y `diag`; nunca `os/exec`, `/etc`, `/sys` ni `/proc`. `backend/native` es el único paquete que ejecuta comandos y toca archivos del sistema. `connect` y `diag` orquestan a través de `Backend` y `Runner`.
+Regla de dependencias: `internal/app`, `internal/app/screens` e `internal/ui` no deben ejecutar comandos ni leer rutas del sistema (`/etc`, `/sys`, `/proc`, `/run`); el acceso al estado de red se realiza mediante `internal/backend.Backend`. En la implementación actual estos paquetes también importan configuración, logging y componentes de UI, por lo que la frase anterior no debe interpretarse como «solo importan backend/connect/diag». `internal/backend/native` concentra los comandos y archivos de configuración de red; `cmd/wpa-tui`, `internal/config` e `internal/logging` gestionan sus propios archivos de usuario, informes y logs. `connect` y `diag` orquestan mediante el contrato `Backend`.
 
 ## 2. Capas y responsabilidades
 
@@ -46,18 +46,21 @@ Regla de dependencias: `app` y `ui` solo importan `backend` (contrato), `connect
 
 ## 3. Interfaz `Backend` (contrato)
 
-La UI y los orquestadores dependen de este contrato. Los nombres son orientativos de diseño; el plan de cada spec fija la firma exacta al implementar.
+La UI y los orquestadores dependen de este contrato. La tabla siguiente refleja la interfaz real de `internal/backend/backend.go` en la revisión actual; los nombres de las specs que no aparecen aquí son objetivos de diseño, no métodos existentes.
 
 | Grupo | Operaciones | Specs |
 | --- | --- | --- |
-| Detección | `Detect`, `Capabilities` | 005 |
-| Interfaces | `Interfaces`, `InterfaceStatus`, `SetLink` | 004, 005 |
+| Detección | `Name`, `Detect`, `Capabilities`, `ReadOnly` | 005 |
+| Interfaces | `Interfaces`, `Status`, `SetLink` | 004, 005 |
 | Radio | `RadioState`, `SetRadio` | 002, 004 |
 | Escaneo | `Scan` | 002 |
-| Perfiles | `ListProfiles`, `GetProfile`, `SaveProfile`, `DeleteProfile`, `ReorderProfiles`, `PreviewConfigChanges` | 004 |
-| Conexión | `Preflight`, `Prepare`, `Authenticate`, `ConfigureAddress`, `Verify`, `Disconnect`, `RestoreSnapshot` | 003 |
-| Sistema | `SetHostname`, `ServiceStatus`, `ServiceControl` (implícito en prepare/preflight) | 004, 005 |
-| Diagnóstico | `Diagnose`, `ApplyRemedy`, `ExportDiagnostics`, `Logs`, `PendingSnapshot` | 006 |
+| Perfiles | `ListProfiles`, `GetProfile`, `PreviewProfile`, `SaveProfile`, `DeleteProfile`, `ReorderProfiles` | 004 |
+| Conexión | `Preflight`, `Prepare`, `Authenticate`, `ConfigureAddress`, `Resolve`, `Verify`, `Disconnect` | 003 |
+| Sistema | `Hostname`, `SetHostname`, `ServiceStatus`, `ServiceControl`, `WaitReady` | 004, 005 |
+| Snapshots | `Snapshot`, `RestoreSnapshot`, `PendingSnapshot` | 003, 005, 006 |
+| Diagnóstico | `Diagnose`, `ApplyRemedy`, `Logs` | 006 |
+
+La exportación de informes no es un método de `Backend`: se implementa en `cmd/wpa-tui` y en el exportador inyectado en el modelo de la aplicación.
 
 ### 3.1 Capacidades
 
@@ -104,7 +107,7 @@ Cada etapa emite eventos de progreso al coordinador de operaciones, que los conv
 
 ## 5. Concurrencia y estado
 
-- **Modelo Bubble Tea**: un `RootModel` con un `Update` que reduce mensajes y un `View` puro. Las operaciones lentas se ejecutan como `tea.Cmd` con `context.Context` cancelable y devuelven mensajes al bucle principal.
+- **Modelo Bubble Tea**: un `Model` (el nombre `RootModel` de los planes iniciales no es el tipo real) con `Update`/`updateMessage` y `View`. Las operaciones lentas se ejecutan como `tea.Cmd` con `context.Context` cancelable y devuelven mensajes al bucle principal.
 - **Operación única**: el coordinador permite una sola operación mutante (`connecting`, `disconnecting`, `saving`, `diagnosing` según spec) a la vez; el resto de acciones en conflicto se deshabilitan y se indica por qué.
 - **Operaciones de lectura**: escaneo, estado y diagnóstico pueden solaparse si no interfieren; el backend decide con el lock exclusivo solo para mutaciones.
 - **Cancelación**: `Esc`/`Ctrl+C` durante una operación dispara cancelación del contexto; el backend mata el grupo de procesos en curso y ejecuta rollback si la operación había empezado a mutar.
@@ -120,9 +123,10 @@ Cada etapa emite eventos de progreso al coordinador de operaciones, que los conv
 | `/etc/dhcpcd.conf` | Configuración IP por interfaz (bloque gestionado) | `0644` root | No tocar el resto; validar con `dhcpcd -t` |
 | `/etc/hostname` | Hostname del sistema | `0644` root | Backup y restauración |
 | `/var/lib/wpa-tui/networks.json` | Metadatos de perfiles (prioridad, autoconnect, última conexión) | `0600` root | Estado mutable |
-| `/var/lib/wpa-tui/backups/<archivo>/<timestamp>` | Copias de seguridad | `0600` root | Retención de las últimas 5 |
+| `/var/lib/wpa-tui/backups/<parent>-<base>/<timestamp>` | Copias de seguridad | `0600` root | Ruta formada por `ConfigStore.backupRoot`; retención de las últimas 5 |
 | `/run/wpa-tui/lock` | Lock de operación mutante | `0600` root | Runtime, se limpia al reiniciar |
-| `/run/wpa-tui/pending-op.json` | Snapshot de operación pendiente | `0600` root | Sin secretos; se detecta al arrancar |
+| `/var/lib/wpa-tui/pending-op.json` | Manifiesto de operación pendiente | `0600` root | Implementación actual de `StateStore`; los planes mencionan `/run/wpa-tui/`, discrepancia pendiente de resolver. No se consulta al arrancar en la revisión actual |
+| `/var/lib/wpa-tui/snapshots/<id>/` | Payload y metadatos del snapshot | `0600`/`0700` root | Archivos de configuración originales; deben protegerse como material sensible |
 | Log opcional | Eventos redactados | `0600` | Desactivado por defecto |
 
 ## 7. Manejo de errores
@@ -137,7 +141,7 @@ Cada etapa emite eventos de progreso al coordinador de operaciones, que los conv
 wpa-tui no tiene telemetría ni envía datos a servidores propios. Las únicas salidas de red posibles son:
 
 1. Consultas de escaneo Wi-Fi (tráfico 802.11 normal del adaptador).
-2. Verificación de conectividad configurable: alcance del gateway (ARP/ICMP), resolución DNS de `verify_dns_host`, petición HTTP(S) a `verify_http_url` y detección de portal cautivo a partir de esa respuesta.
+2. Verificación de conectividad configurable: consulta de la tabla de vecinos y fallback TCP a los puertos 53/80 del gateway, resolución DNS de `verify_dns_host`, petición HTTP(S) a `verify_http_url` y detección de portal cautivo a partir de esa respuesta.
 
 Si `verify_internet=false`, no se realizan las pruebas de DNS/HTTP/portal. Todo ello se documenta en `README.md` y en la pantalla Settings.
 

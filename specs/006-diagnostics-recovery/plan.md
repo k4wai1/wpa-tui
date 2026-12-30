@@ -3,7 +3,7 @@
 - **Feature ID**: 006-diagnostics-recovery
 - **Spec**: `specs/006-diagnostics-recovery/spec.md`
 - **Estado**: En revisión
-- **Seguimiento**: los modelos de pantallas y tests existen; quedan checks independientes, logs/portapapeles, remediaciones nativas, exportación TUI y arranque con snapshot, además de la validación final. Ver `spec.md`.
+- **Seguimiento**: los modelos de pantallas y tests existen; quedan checks independientes, logs/portapapeles, remediaciones nativas y arranque con snapshot. La exportación TUI está cableada y pendiente de validación, al igual que la suite final. Ver `spec.md`.
 - **Fecha**: 2026-12-30
 - **Constitución**: v0.1.0
 
@@ -25,18 +25,18 @@ internal/diag/
   remediate.go                 # escalera, política ask/safe-auto/off, límites y backoff
   assistant.go                 # "Why can't I connect?": priorización por contexto
   report.go                    # exportación texto/JSON determinista y redactada
-  snapshot.go                  # detección de operación pendiente y restauración
-internal/app/screens/diagnostics/
-  model.go, update.go, view.go # lista agrupada, detalle, acciones, exportar
-internal/app/screens/logs/
-  model.go, update.go, view.go # buffer, filtro, búsqueda, follow, logs del sistema
-internal/app/screens/assistant/
-  model.go, update.go, view.go # preguntas/acciones guiadas
+  snapshot.go                  # helpers de operación pendiente y restauración
+  classify.go                  # clasificadores puros de fixtures (no checks registrados)
+internal/app/screens/diagnostics.go # lista agrupada, detalle, acciones y exportar
+internal/app/screens/logs.go        # buffer, filtro, búsqueda y follow
+internal/app/screens/assistant.go   # preguntas/acciones guiadas
 testdata/fixtures/
   dmesg-wifi-errors.txt, iw-link.txt, ip-route.txt, resolv.conf.sample
 ```
 
-- **Responsabilidades**:
+- **Responsabilidades y estructura real**:
+  - Las pantallas están en archivos planos de `internal/app/screens/`, no en subdirectorios por pantalla.
+  - `pending-op.json` y `snapshots/` se guardan actualmente bajo `/var/lib/wpa-tui/`; la ruta `/run/wpa-tui/pending-op.json` indicada anteriormente en este plan queda como discrepancia pendiente de resolver.
   - `checks_*`: lectura y clasificación; nunca mutan estado.
   - `remediate.go`: única vía de mutación del módulo; consulta política y confirmación.
   - `report.go`: serialización estable y redacción; no lee archivos directamente.

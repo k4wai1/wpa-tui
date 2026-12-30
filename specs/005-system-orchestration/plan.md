@@ -3,7 +3,7 @@
 - **Feature ID**: 005-system-orchestration
 - **Spec**: `specs/005-system-orchestration/spec.md`
 - **Estado**: En revisión
-- **Seguimiento**: los servicios para los tres init están en `native/service.go` y existen tests native/fake; quedan la validación de la suite/cobertura, la detección de ruta WPA y QA en init reales. Ver `spec.md`.
+- **Seguimiento**: los servicios para los tres init están en `native/service.go` y existen tests native/fake. La detección de ruta WPA desde `proc` y el fixture `dhcpcd-status.txt` ya tienen implementación y tests; quedan su integración, la suite/cobertura final y QA en init reales. Ver `spec.md`.
 - **Fecha**: 2026-12-30
 - **Constitución**: v0.1.0
 
@@ -18,28 +18,29 @@ internal/backend/
   backend.go                   # interfaz Backend y Capabilities
   models.go                    # InterfaceInfo, RadioState, ConnectionState, Backup, etc.
   errors.go                    # WPA-TUI-Exxx y normalización de errores
-  runner.go                    # interfaz Runner + implementación exec (sin shell)
-  lock.go                      # interfaz Locker + implementación con flock/PID
+  runner.go                    # interfaz Runner (la implementación exec está en native)
+  lock.go                      # interfaz Locker (FileLocker está en native)
 internal/backend/native/
-  detect.go                    # autodetección de entorno, init, herramientas y control interface
-  service_runit.go             # sv status/start/stop/restart + WaitReady
-  service_systemd.go           # systemctl equivalente
-  service_openrc.go            # rc-service equivalente
-  configstore.go               # lectura/escritura atómica, backups, retención, restore
-  state.go                     # /var/lib/wpa-tui, /run/wpa-tui, redes y snapshots
-  wpa.go                       # wpa_cli/wpa_supplicant: control interface, reconfigure, status
-  dhcpcd.go                    # dhcpcd: bloques, -n, verificación
-  tools.go                     # resolución de rutas de herramientas y versiones
-internal/backend/native/runner_exec.go
+  detect.go, tools.go          # autodetección de entorno, init, herramientas y versiones
+  wpa_path.go                  # detección de la ruta WPA desde cmdline en ProcDir
+  service.go                   # sv/systemctl/rc-service y WaitReady para los tres init
+  configstore.go               # lectura/escritura atómica, backups, retención y restore
+  state.go                     # /var/lib/wpa-tui, redes y snapshots
+  lock.go                      # FileLocker con flock/PID; lock por defecto /run/wpa-tui/lock
+  connect.go, profiles.go      # wpa_cli/wpa_supplicant, asociación y perfiles
+  verify.go                    # gateway, DNS, HTTP y portal cautivo
+  dhcpcd.go                    # bloques gestionados de dhcpcd
+  runner_exec.go               # implementación exec sin shell
 testdata/fixtures/
   sv-status.txt, systemctl-show.txt, rc-service-status.txt
-  wpa_cli-status-*.txt, dhcpcd-status.txt
+  wpa_cli-status.txt
+  dhcpcd-status.txt            # fixture sintético presente, con parse/dhcpcd.go y test
 ```
 
 - **Responsabilidades**:
-  - `runner.go`: única frontera donde se usa `os/exec`; impone `argv`, entorno, timeout y kill del grupo.
+  - `native/runner_exec.go`: frontera donde se usa `os/exec`; impone `argv`, entorno, timeout y kill del grupo.
   - `configstore.go`: atomicidad, backups, validación y restore; no decide qué escribir.
-  - `service_*.go`: misma semántica para cada init; `WaitReady` con condición real.
+  - `native/service.go`: misma semántica para cada init; `WaitReady` con condición real.
   - `detect.go`: capacidades y selección de backend.
 
 ## Decisiones

@@ -1,6 +1,6 @@
 # Paridad con nmtui y extras de wpa-tui
 
-`nmtui` (NetworkManager TUI) es la referencia mínima de funcionalidad solicitada. Este documento mapea cada capacidad de nmtui a los requisitos de wpa-tui y lista lo que wpa-tui añade.
+`nmtui` (NetworkManager TUI) es la referencia mínima de funcionalidad solicitada. Este documento mapea cada capacidad a los requisitos de wpa-tui y distingue la implementación observada del cumplimiento pendiente. **La paridad no está declarada completada**: las specs siguen En revisión y falta QA manual aislado. No ejecutado para no alterar la red, el hostname, la configuración o los servicios del sistema anfitrión; requiere QA manual aislado.
 
 ## 1. Capacidades de nmtui
 
@@ -13,51 +13,51 @@ nmtui organiza su interfaz en tres acciones principales:
 
 ## 2. Matriz de paridad
 
-| Capacidad nmtui | wpa-tui | Dónde | Requisitos |
+| Capacidad nmtui | Estado en la revisión actual | Dónde / limitación | Requisitos |
 | --- | --- | --- | --- |
-| Listar redes Wi-Fi y conectarse a una | Sí | Networks | 002 FR-001..FR-016; 003 FR-001..FR-025 |
-| Introducir contraseña y seguridad de red (WPA/WPA2/WPA3/WEP/abierta) | Sí | Networks → flujo de conexión | 003 FR-005..FR-007 |
-| Conectar a red oculta | Sí | Networks → `Connect to hidden network…` | 002 FR-013; 003 US-11 |
-| Desconectar / desactivar conexión activa | Sí | Networks / Saved → `Disconnect`/`Deactivate` | 003 FR-019; 004 FR-002 |
-| Activar una conexión guardada | Sí | Saved → `Connect`/`Activate` | 003 FR-020; 004 FR-002 |
-| Listar conexiones guardadas | Sí | Saved | 004 FR-001 |
-| Crear/editar conexión Wi-Fi (SSID, seguridad, contraseña) | Sí | Saved → Edit | 004 FR-003, FR-004 |
-| Borrar/olvidar conexión | Sí | Saved → Forget | 004 FR-008 |
-| Autoconnect por conexión | Sí | Saved / editor | 004 FR-003, FR-009 |
-| Prioridad entre conexiones | Sí | Saved (`Move up/down`) | 004 FR-009 |
-| IPv4: Auto (DHCP), Manual (IP/prefijo/gateway), Disabled | Sí | Editor / Advanced settings | 004 FR-003, FR-004; 003 FR-009 |
-| DNS y dominios de búsqueda | Sí | Editor / Advanced settings | 004 FR-003, FR-004 |
-| Rutas estáticas | Sí | Editor / Advanced settings | 004 FR-003, FR-004 |
-| IPv6: Auto, Manual, Link-Local, Disabled | Sí | Editor / Advanced settings | 004 FR-003 |
-| MTU y MAC (clonar/aleatorizar) | Sí | Editor | 004 FR-003, FR-004 |
-| Wi-Fi on/off | Sí | Interface (`rfkill`) | 004 FR-010, FR-011 |
-| Levantar/bajar interfaz | Sí | Interface | 004 FR-010 |
-| Cambiar hostname del sistema | Sí | Interface | 004 FR-012 |
-| Ver estado de conexión (SSID, IP, señal) | Sí | Cabecera + Networks/Interface | 001 FR-002; 002 FR-001 |
-| 802.1X/Enterprise | Básico (PEAP/TTLS/TLS) | Editor / flujo de conexión | 003 FR-005; 004 FR-003 |
+| Listar redes Wi-Fi y conectarse a una | Parcial; código y tests presentes, QA pendiente | Networks; `Interfaces` aún requiere `iw` y falta validación final | 002 FR-001..FR-017; 003 FR-001..FR-025 |
+| Introducir contraseña y seguridad de red (WPA/WPA2/WPA3/WEP/abierta) | Implementación presente; QA pendiente | Flujo de conexión; `CredentialRetry` no está cableado en `startConnect` | 003 FR-005..FR-007 |
+| Conectar a red oculta | Implementación presente; QA pendiente | Networks → `Connect to hidden network…`, con SSID editable | 002 FR-013; 003 US-11 |
+| Desconectar / desactivar conexión activa | Implementación presente; QA pendiente | Networks / Saved; falta validar comportamiento real | 003 FR-019; 004 FR-002 |
+| Activar una conexión guardada | Implementación presente; QA pendiente | Saved → `Connect`/`Activate` | 003 FR-020; 004 FR-002 |
+| Listar conexiones guardadas | Implementación presente; QA pendiente | Saved | 004 FR-001 |
+| Crear/editar conexión Wi-Fi (SSID, seguridad, contraseña) | Parcial; editor avanzado presente, faltan validaciones/QA | Saved → Edit; BSSID no editable | 004 FR-003, FR-004 |
+| Borrar/olvidar conexión | Parcial; perfiles ajenos rechazados | Saved → Forget; difiere de la propuesta abierta para perfiles no gestionados | 004 FR-008 |
+| Autoconnect por conexión | Implementación presente; QA pendiente | Saved / editor | 004 FR-003, FR-009 |
+| Prioridad entre conexiones | Implementación presente; QA pendiente | Saved (`K`/`J`) | 004 FR-009 |
+| IPv4: Auto (DHCP), Manual (IP/prefijo/gateway), Disabled | Implementación presente; QA pendiente | Editor / Advanced settings | 004 FR-003, FR-004; 003 FR-009 |
+| DNS y dominios de búsqueda | Implementación presente; QA pendiente | Editor / Advanced settings | 004 FR-003, FR-004 |
+| Rutas estáticas | Implementación presente; QA pendiente | Editor / Advanced settings | 004 FR-003, FR-004 |
+| IPv6: Auto, Manual, Link-Local, Disabled | Implementación presente; QA pendiente | Editor / Advanced settings | 004 FR-003 |
+| MTU y MAC | Parcial; campos presentes, clonado/aleatorización no verificadas | Editor; falta QA y comprobar funciones adicionales | 004 FR-003, FR-004 |
+| Wi-Fi on/off | Implementación presente; QA pendiente | Interface (`rfkill`) | 004 FR-010, FR-011 |
+| Levantar/bajar interfaz | Implementación presente; QA pendiente | Interface | 004 FR-010 |
+| Cambiar hostname del sistema | Implementación presente; QA pendiente y requiere host aislado | Interface | 004 FR-012 |
+| Ver estado de conexión (SSID, IP, señal) | Implementación presente; QA pendiente | Cabecera + Networks/Interface | 001 FR-002; 002 FR-001 |
+| 802.1X/Enterprise | Campos PEAP/TTLS/TLS presentes; falta QA extremo a extremo | Editor / flujo de conexión | 003 FR-005; 004 FR-003 |
 | Conexiones Ethernet | No en v1 (fuera de alcance) | — | 004 "Fuera de alcance" |
 | VLAN, bridge, bond, team, VPN | No en v1 (fuera de alcance) | — | 004 "Fuera de alcance" |
-| Importar conexiones existentes de NetworkManager | No aplica (stack nativo); se listan los bloques existentes de `wpa_supplicant.conf` | Saved | 004 FR-007 |
+| Importar conexiones existentes de NetworkManager | No aplica (stack nativo); listados de bloques existentes presentes, QA pendiente | Saved | 004 FR-007 |
 
 ## 3. Extras de wpa-tui sobre nmtui
 
-| Extra | Descripción | Spec |
+| Extra | Estado y limitación en la revisión actual | Spec |
 | --- | --- | --- |
-| Orquestación completa de la conexión | Preflight, preparación de radio/enlace/servicio, autenticación, DHCP/estática, rutas/DNS y verificación en un pipeline visible | 003 |
-| Auto-reparación | Remediciones automáticas para fallos conocidos con política `ask`/`safe-auto`/`off` y registro visible | 006 |
-| Diagnóstico integrado | Pantalla Diagnostics con checks por capa, detalle, remediaciones y exportación redactada | 006 |
-| Asistente "Why can't I connect?" | Causas priorizadas y acciones por red/interfaz | 006 |
-| Verificación de internet y portal cautivo | Distingue conectado al router de internet real y detecta portales | 003 FR-012, FR-013 |
-| Rollback garantizado | Cancelar o fallar restaura configuración y conexión previa | 003 FR-017; 005 FR-011, FR-020 |
-| Escritura atómica con backups y bloques gestionados | Nunca destruye configuración ajena de `wpa_supplicant.conf`/`dhcpcd.conf` | 004 FR-005..FR-007; 005 FR-011, FR-012 |
-| Vista previa de cambios (diff) | Muestra qué archivos cambiarían antes de aplicar | 004 FR-014; 005 FR-022 |
-| Modo solo lectura sin root | Estado y diagnóstico sin privilegios, con explicación | 001 FR-018; 005 FR-006 |
-| Backend nativo Void/runit | Funciona sin NetworkManager (`wpa_supplicant` + `dhcpcd` + `runit`) | 005; `docs/backends.md` |
-| Detección de conflictos | Avisa si NetworkManager/iwd/ConnMan están activos | 006 FR-001, E014 |
-| Logs integrados y redactados | Buffer de eventos y logs del sistema relevantes, sin secretos | 001 FR-013; 006 FR-010 |
-| Accesibilidad y terminales limitadas | `NO_COLOR`, modo ASCII, 16 colores, 60×18 | 001 FR-009..FR-011 |
-| Exportación de diagnóstico | Informe texto/JSON seguro para compartir | 006 FR-009 |
-| Multi-interfaz | Selección de interfaz activa y estado por interfaz | 002 FR-010; 004 FR-010, FR-013 |
+| Orquestación de la conexión | Pipeline y etapas presentes; integración root, `CredentialRetry`, rollback de conexión previa y QA pendientes | 003 |
+| Auto-reparación | Motor y políticas presentes; varias remediaciones nativas no implementadas y discrepancia de política por resolver | 006 |
+| Diagnóstico integrado | Pantallas e informes presentes; `FullChecks` agrupa 10 checks y faltan checks independientes, logs del sistema y QA | 006 |
+| Asistente "Why can't I connect?" | Causas priorizadas presentes; Enter solo muestra un toast y no inicia `Connect` | 006 |
+| Verificación de internet y portal cautivo | Implementación presente con vecinos/TCP, DNS y HTTP; falta QA real | 003 FR-012, FR-013 |
+| Rollback | Snapshot y restauración de archivos presentes; no reactiva por sí solo una conexión previa | 003 FR-017; 005 FR-011, FR-020 |
+| Escritura atómica con backups y bloques gestionados | Implementación y tests presentes; falta QA sobre archivos reales | 004 FR-005..FR-007; 005 FR-011, FR-012 |
+| Vista previa de cambios (diff) | `PreviewProfile` y diff presentes; falta validar flujo completo | 004 FR-014; 005 FR-022 |
+| Modo solo lectura sin root | Implementación presente; falta QA sin root | 001 FR-018; 005 FR-006 |
+| Backend nativo Void/runit | Backend presente; no se ha ejecutado QA en Void/runit ni en otros init | 005; `docs/backends.md` |
+| Detección de conflictos | Consulta de servicios presente; remediación nativa no implementada | 006 FR-001, E014 |
+| Logs integrados y redactados | Buffer de aplicación presente; logs del sistema no implementados en la revisión actual | 001 FR-013; 006 FR-010 |
+| Accesibilidad y terminales limitadas | Temas, `NO_COLOR`, ASCII y layouts presentes; OSC 11 y QA PTY pendientes | 001 FR-009..FR-011 |
+| Exportación de diagnóstico | CLI y exportador TUI cableados; informes redactados con tests, QA pendiente | 006 FR-009 |
+| Multi-interfaz | Selección presente; `Interfaces` depende de `iw` y falta QA | 002 FR-010; 004 FR-010, FR-013 |
 
 ## 4. Diferencias de enfoque
 
@@ -68,7 +68,7 @@ nmtui organiza su interfaz en tres acciones principales:
 
 ## 5. Criterio de "mínimo comparable"
 
-Se considera cumplida la paridad mínima cuando, en QA manual, un usuario puede hacer todo lo siguiente **sin salir de wpa-tui ni editar archivos a mano**:
+La paridad mínima solo se considerará cumplida cuando, en QA manual aislado, un usuario pueda hacer todo lo siguiente **sin salir de wpa-tui ni editar archivos a mano**. Este criterio está pendiente, no es un resultado obtenido:
 
 1. Ver redes y conectarse a una red abierta, WPA2 y WPA3 (o WPA2/WPA3).
 2. Introducir mal la contraseña, corregirla y conectar.

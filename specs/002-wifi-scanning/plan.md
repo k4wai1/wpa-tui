@@ -18,11 +18,9 @@ internal/backend/
   scan.go                      # modelos Network, BSS, ScanResult
   native/scan.go               # ejecución de iw/wpa_cli y parseo
   native/radio.go              # lectura y cambio de estado rfkill
-  fake/fake_scan.go            # escaneos deterministas para tests y UI
-internal/app/screens/networks/
-  model.go                     # estado: lista, filtro, orden, selección, refresco
-  update.go                    # teclas: r, /, s, Enter, i, h
-  view.go                      # lista, detalle, banners, estados vacíos
+  fake/backend.go              # escaneos deterministas para tests y UI
+internal/app/screens/networks.go # lista, filtro, orden, selección, detalle y banners
+internal/app/refresh.go        # ticker pausable y generación de refresco automático
 internal/backend/parse/
   iw.go                        # parser de `iw dev <if> scan`
   wpa_cli.go                   # parser de `wpa_cli scan_results`

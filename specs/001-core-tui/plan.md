@@ -22,17 +22,19 @@ internal/app/
   keys.go                      # definición central de keybindings y ayuda contextual
   commands.go                  # tea.Cmd para operaciones asíncronas y cancelación
   operations.go                # coordinador de operación única (idle/scanning/connecting/...)
+  refresh.go                   # ciclo de vida del refresco automático de Networks
+  profiles.go, settings.go      # adaptación de perfiles y persistencia de Settings
 internal/ui/
-  theme.go                     # paletas dark/light, detección NO_COLOR y modo ASCII
+  theme.go                     # paletas dark/light, NO_COLOR y modo ASCII
   styles.go                    # estilos Lip Gloss compartidos
-  components/                  # header, tabs, list, modal, progress, toast, help, spinner
-  screens/                     # vistas por sección (placeholders en 001, reales en 002–006)
+  header.go, tabs.go, list.go, modal.go, progress.go, toast.go, textinput.go, layout.go
+internal/app/screens/          # pantallas reales en archivos planos (networks.go, saved.go, etc.)
 internal/backend/
   backend.go                   # interfaz Backend, Capabilities, modelos base
-  errors.go                    # catálogo de errores WPA-TUI-Exxx y presentación
-  fake/fake.go                 # backend determinista con guiones de prueba
+  errors.go                    # errores WPA-TUI-Exxx y presentación
+  fake/backend.go, runner.go, connect.go, profiles.go # implementaciones deterministas
 internal/config/config.go      # defaults y carga inicial (completa en 007)
-internal/logging/ring.go       # buffer de logs acotado con redacción
+internal/logging/logging.go    # buffer de logs acotado con redacción
 ```
 
 - **Responsabilidades**:
