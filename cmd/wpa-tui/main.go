@@ -42,11 +42,15 @@ const (
 
 type backendFactory func(config.Config) (backend.Backend, error)
 
-// startupRecovery carries the outcome of the one-shot pending-operation
-// recovery performed before the TUI starts.
+// startupRecovery carries the result of inspecting pending operations before
+// the TUI starts. Nothing is restored until the user accepts the offer.
 type startupRecovery struct {
-	Result *recovery.Result
-	Err    error
+	Inspection *recovery.Inspection
+	Offer      *recovery.Offer
+	Pending    bool
+	Err        error
+	Apply      func(context.Context, recovery.Offer) (recovery.Result, error)
+	Decline    func(recovery.Offer)
 }
 
 type tuiRunner func(backend.Backend, config.Config, *logging.Logger, string, startupRecovery) error
@@ -56,10 +60,28 @@ func main() {
 }
 
 func run(args []string, env map[string]string, stdout, stderr io.Writer) int {
+	if !terminalFile(os.Stdin) || !terminalWriter(stdout) {
+		args = append(args, "--no-tui")
+	}
 	factory := func(cfg config.Config) (backend.Backend, error) {
 		return defaultBackendWithEnv(cfg, env)
 	}
 	return runWithDeps(args, env, stdout, stderr, factory, runTUI)
+}
+
+// terminalFile reports whether f is attached to a character device (a TTY).
+// Non-terminal paths never start the TUI and never mutate recovery state.
+func terminalFile(f *os.File) bool {
+	if f == nil {
+		return false
+	}
+	info, err := f.Stat()
+	return err == nil && info.Mode()&os.ModeCharDevice != 0
+}
+
+func terminalWriter(w io.Writer) bool {
+	f, ok := w.(*os.File)
+	return ok && terminalFile(f)
 }
 
 func runWithDeps(args []string, env map[string]string, stdout, stderr io.Writer, factory backendFactory, startTUI tuiRunner) (code int) {
@@ -130,6 +152,14 @@ func runWithDeps(args []string, env map[string]string, stdout, stderr io.Writer,
 	}
 	for _, warning := range warnings {
 		logger.Warn("%s", warning.Error())
+	}
+
+	// Non-interactive paths never offer, apply or clean up recovery state.
+	if opts.NoTUI || opts.ExportPath != "" {
+		reportPendingNonInteractive(env, stderr)
+	}
+	if opts.NoTUI && opts.ExportPath == "" {
+		return exitOK
 	}
 
 	b, err := factory(cfg)
@@ -331,9 +361,9 @@ func writeFileAtomic(path string, data []byte, mode os.FileMode) error {
 	return dir.Sync()
 }
 
-// runStartupRecovery restores or reverts a pending operation before the UI is
-// shown. It never blocks the TUI: failures are logged and returned as a result
-// so the interface can surface them as a non-blocking notice.
+// runStartupRecovery inspects pending operations before the UI is shown and
+// prepares the offer the TUI will present. It never restores or applies
+// anything on its own; the lock is held only while inspecting.
 func runStartupRecovery(b backend.Backend, env map[string]string, cfg config.Config, logger *logging.Logger) startupRecovery {
 	if b == nil {
 		return startupRecovery{}
@@ -360,13 +390,50 @@ func runStartupRecovery(b backend.Backend, env map[string]string, cfg config.Con
 	if provider, ok := b.(interface{ OperationLocker() backend.Locker }); ok {
 		service.Locker = provider.OperationLocker()
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), service.Timeout)
-	defer cancel()
-	result, recoveryErr := service.RestoreOnStartup(ctx)
-	if recoveryErr == nil && result.Outcome == recovery.OutcomeNoop {
-		logger.Info("%s", result.Message)
+	timeout := service.Timeout
+	if timeout <= 0 {
+		timeout = recovery.DefaultTimeout
 	}
-	return startupRecovery{Result: &result, Err: recoveryErr}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	inspection, inspectErr := service.InspectOnStartup(ctx)
+	cancel()
+	startup := startupRecovery{
+		Apply: func(ctx context.Context, offer recovery.Offer) (recovery.Result, error) {
+			return service.Apply(ctx, offer)
+		},
+		Decline: func(offer recovery.Offer) { service.Decline(offer) },
+	}
+	if inspectErr != nil {
+		startup.Err = inspectErr
+		startup.Pending = true
+		return startup
+	}
+	startup.Inspection = &inspection
+	startup.Offer = inspection.Offer
+	startup.Pending = inspection.Offer != nil
+	if inspection.Outcome == recovery.OutcomeNoop {
+		logger.Info("%s", inspection.Message)
+	}
+	return startup
+}
+
+// reportPendingNonInteractive reports a pending operation on stderr without
+// mutating anything. It is used for --no-tui, pipes, CI and export paths.
+func reportPendingNonInteractive(env map[string]string, stderr io.Writer) {
+	stateDir, err := config.DefaultStateDir(env)
+	if err != nil {
+		return
+	}
+	store := recovery.NewStore(stateDir)
+	op, exists, loadErr := store.LoadPendingOp()
+	if loadErr != nil {
+		fmt.Fprintf(stderr, "Pending operation manifest is invalid (WPA-TUI-E019); review %s. No changes were made.\n", store.PendingOpPath())
+		return
+	}
+	if !exists || op.Status == recovery.StatusCompleted {
+		return
+	}
+	fmt.Fprintf(stderr, "Pending operation %s is awaiting recovery; start wpa-tui in an interactive terminal to restore or decline it. No changes were made.\n", op.ID)
 }
 
 func runTUI(b backend.Backend, cfg config.Config, logger *logging.Logger, configPath string, startup startupRecovery) (err error) {
@@ -384,13 +451,13 @@ func runTUI(b backend.Backend, cfg config.Config, logger *logging.Logger, config
 	model.Debug = cfg.Debug
 	if startup.Err != nil {
 		model.QueueStartupNotice(app.ToastError, backend.Normalize(startup.Err).Presentation(cfg.Debug))
-	} else if startup.Result != nil {
-		switch startup.Result.Outcome {
-		case recovery.OutcomeRestored:
-			model.QueueStartupNotice(app.ToastSuccess, startup.Result.Message)
-		case recovery.OutcomeNonRestorable:
-			model.QueueStartupNotice(app.ToastWarning, startup.Result.Message)
+		if startup.Pending {
+			model.SetPendingRecovery(true)
 		}
+	} else if startup.Offer != nil {
+		model.ApplyRecovery = startup.Apply
+		model.DeclineRecovery = startup.Decline
+		model.OfferRecovery(*startup.Offer)
 	}
 	program := tea.NewProgram(model, tea.WithAltScreen(), tea.WithContext(ctx))
 	_, err = program.Run()

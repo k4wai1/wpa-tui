@@ -195,6 +195,9 @@ func (m *Model) startConnect(request backend.ConnectRequest) (tea.Cmd, error) {
 	if m.Backend == nil {
 		return nil, fmt.Errorf("backend unavailable")
 	}
+	if m.PendingRecovery {
+		return nil, backend.NewError("WPA-TUI-E006", "Pending operation unresolved", "A previous operation is waiting for recovery.", "Restore or decline the pending operation before connecting again; restart wpa-tui to see the offer again.", "")
+	}
 	if request.Interface == "" {
 		request.Interface = m.Interface
 	}

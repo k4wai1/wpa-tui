@@ -19,6 +19,7 @@ type options struct {
 	Help       bool
 	Version    bool
 	ExportJSON bool
+	NoTUI      bool
 	set        map[string]bool
 }
 
@@ -39,6 +40,7 @@ func parseOptions(args []string, stderr io.Writer) (options, error) {
 	flags.BoolVar(&opts.Version, "version", false, "Show version and build information")
 	flags.BoolVar(&opts.Version, "v", false, "Show version (shorthand)")
 	flags.BoolVar(&opts.ExportJSON, "export-diagnostics-json", false, "Use JSON with --export-diagnostics")
+	flags.BoolVar(&opts.NoTUI, "no-tui", false, "Do not start the TUI or mutate state; report any pending operation and exit")
 	flags.Usage = func() { fmt.Fprint(stderr, helpText()) }
 	if err := flags.Parse(args); err != nil {
 		return opts, err
@@ -74,6 +76,8 @@ Flags:
   --log-file <path>            Write a bounded, redacted log
   --export-diagnostics <path>  Export diagnostics without starting the TUI
   --export-diagnostics-json    Export JSON instead of text
+  --no-tui                     Never start the TUI or mutate state; report a pending
+                               operation on stderr (also implied without a terminal)
   --help, -h                   Show this help
   --version, -v                Show version, commit and build date
 

@@ -41,6 +41,7 @@ type Backend struct {
 	Ready             map[string]bool
 	SnapshotValue     backend.Snapshot
 	PendingValue      *backend.Snapshot
+	LockerValue       backend.Locker
 	HealthChecks      []backend.HealthCheck
 	LogEntries        []backend.LogEntry
 	Errors            map[string]error
@@ -74,6 +75,10 @@ func New() *Backend {
 }
 
 func NewBackend() *Backend { return New() }
+
+// OperationLocker exposes the injected locker so startup recovery tests can
+// exercise the real FileLocker with the fake backend.
+func (b *Backend) OperationLocker() backend.Locker { return b.LockerValue }
 
 func (b *Backend) now() time.Time {
 	if b.Now != nil {

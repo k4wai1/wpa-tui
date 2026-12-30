@@ -11,6 +11,7 @@ import (
 	"github.com/k4wai1/wpa-tui/internal/backend"
 	"github.com/k4wai1/wpa-tui/internal/config"
 	"github.com/k4wai1/wpa-tui/internal/logging"
+	"github.com/k4wai1/wpa-tui/internal/recovery"
 	"github.com/k4wai1/wpa-tui/internal/ui"
 )
 
@@ -110,6 +111,15 @@ type Model struct {
 	// ExportReport is injectable so the root never chooses paths or writes
 	// reports directly. The implementation must redact and write atomically.
 	ExportReport ReportExportFunc
+
+	// RecoveryOffer is the pending-operation proposal shown at startup.
+	// PendingRecovery stays true while the offer is unresolved (offered,
+	// declined, or invalid) and blocks new connection attempts.
+	RecoveryOffer   *recovery.Offer
+	PendingRecovery bool
+	ApplyRecovery   func(context.Context, recovery.Offer) (recovery.Result, error)
+	DeclineRecovery func(recovery.Offer)
+	recoveryHelp    bool
 
 	// Content and the filter/cursor fields are retained for compatibility with
 	// the original root model. Real section screens own their rendering state.

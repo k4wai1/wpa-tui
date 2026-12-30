@@ -121,6 +121,13 @@ func (m Model) updateMessage(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case ToastMsg:
 		m.Toasts = append(m.Toasts, msg.Toast)
 		return m, nil
+	case RecoveryFinishedMsg:
+		if msg.Err != nil {
+			return m, m.Notify(ToastError, backend.Normalize(msg.Err).Presentation(m.Debug))
+		}
+		m.PendingRecovery = false
+		m.RecoveryOffer = nil
+		return m, m.Notify(ToastSuccess, msg.Result.Message)
 	}
 	return m.updateActiveScreen(msg)
 }
@@ -441,6 +448,14 @@ func (m Model) updateModalKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	key := msg.String()
 	switch key {
 	case "esc":
+		if m.Modal.Kind == ModalHelp && m.recoveryHelp {
+			m.recoveryHelp = false
+			m.openRecoveryModal(false)
+			return m, nil
+		}
+		if m.Modal.Action == "recovery" {
+			return m.declineRecovery()
+		}
 		if m.Modal.Kind == ModalProgress {
 			m.Coordinator.Cancel(m.Modal.OperationID)
 			m.answerPipelineRemedy(false)
@@ -469,6 +484,11 @@ func (m Model) updateModalKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case "enter":
+		if m.Modal.Kind == ModalHelp && m.recoveryHelp {
+			m.recoveryHelp = false
+			m.openRecoveryModal(false)
+			return m, nil
+		}
 		if m.Modal.Kind != ModalConfirm {
 			if m.Modal.Kind != ModalProgress {
 				m.Modal = Modal{}
@@ -484,6 +504,9 @@ func (m Model) updateModalKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.confirmModal()
 	case "?":
 		if m.Modal.Kind != ModalHelp {
+			if m.Modal.Action == "recovery" {
+				m.recoveryHelp = true
+			}
 			m.Modal = Modal{Kind: ModalHelp, Title: "Help", Body: FormatHelp(HelpFor(m.Section, true, false))}
 		}
 		return m, nil
@@ -493,10 +516,11 @@ func (m Model) updateModalKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 func (m Model) confirmModal() (tea.Model, tea.Cmd) {
 	modal := m.Modal
+	action := m.focusedModalAction()
 	data := m.confirmData
 	m.Modal = Modal{}
 	m.confirmData = confirmationData{}
-	if modal.Action == "pipeline-remedy" {
+	if action == "pipeline-remedy" {
 		if m.connectResponses != nil {
 			select {
 			case m.connectResponses <- true:
@@ -511,7 +535,21 @@ func (m Model) confirmModal() (tea.Model, tea.Cmd) {
 
 	var cmd tea.Cmd
 	var err error
-	switch modal.Action {
+	switch action {
+	case "recovery-restore":
+		if err := m.mutationAllowed(); err != nil {
+			return m, m.Notify(ToastError, err.Error())
+		}
+		if m.RecoveryOffer == nil || m.ApplyRecovery == nil {
+			return m, m.Notify(ToastError, "Recovery is unavailable.")
+		}
+		return m, m.applyRecovery(*m.RecoveryOffer)
+	case "recovery-decline":
+		return m.declineRecovery()
+	case "recovery-details":
+		m.openRecoveryModal(!modal.ShowDetails)
+		m.Modal.Selected = 2 // Keep focus on the Details toggle.
+		return m, nil
 	case "quit":
 		m.Coordinator.Cancel(modal.OperationID)
 		m.answerPipelineRemedy(false)

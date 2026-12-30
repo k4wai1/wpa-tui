@@ -92,6 +92,14 @@ func (m Model) renderContent() string {
 
 func (m Model) viewHelp() []KeyHelp {
 	if m.Modal.Kind != ModalNone {
+		if m.Modal.Action == "recovery" || m.recoveryHelp {
+			return []KeyHelp{
+				{Key: "tab/←/→", Description: "choose"},
+				{Key: "enter", Description: "activate"},
+				{Key: "esc", Description: "decline"},
+				{Key: "?", Description: "help"},
+			}
+		}
 		return HelpFor(m.Section, true, false)
 	}
 	if m.isOperating() {
