@@ -25,16 +25,19 @@ const (
 )
 
 type Modal struct {
-	Kind        ModalKind
-	Title       string
-	Body        string
-	Options     []string
-	Selected    int
-	Dangerous   bool
-	OperationID uint64
-	Action      string
-	Value       string
-	ConfirmCmd  tea.Cmd
+	Kind          ModalKind
+	Title         string
+	Body          string
+	Details       string
+	ShowDetails   bool
+	Options       []string
+	OptionActions []string
+	Selected      int
+	Dangerous     bool
+	OperationID   uint64
+	Action        string
+	Value         string
+	ConfirmCmd    tea.Cmd
 }
 
 type ToastSeverity string

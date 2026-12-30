@@ -118,6 +118,17 @@ func linkState(state backend.ConnectionState) string {
 }
 
 func (m Model) renderModal() string {
+	if m.Modal.Kind == ModalConfirm {
+		return ui.ConfirmDialog{
+			Title:       m.Modal.Title,
+			Summary:     m.Modal.Body,
+			Details:     m.Modal.Details,
+			ShowDetails: m.Modal.ShowDetails,
+			Options:     m.modalConfirmOptions(),
+			Focus:       m.Modal.Selected,
+			Width:       m.Width,
+		}.Render(m.Width)
+	}
 	var out strings.Builder
 	fmt.Fprintf(&out, "┌ %s ─\n", m.Modal.Title)
 	out.WriteString(m.Modal.Body)
@@ -139,6 +150,36 @@ func (m Model) renderModal() string {
 	}
 	out.WriteString("└─")
 	return out.String()
+}
+
+// modalConfirmOptions maps the root modal options onto the shared
+// ui.ConfirmDialog component. Legacy modals without OptionActions keep the
+// historical contract: the first option cancels and the rest confirm Action.
+func (m Model) modalConfirmOptions() []ui.ConfirmOption {
+	options := make([]ui.ConfirmOption, 0, len(m.Modal.Options))
+	for i, label := range m.Modal.Options {
+		action := m.Modal.Action
+		if i < len(m.Modal.OptionActions) && m.Modal.OptionActions[i] != "" {
+			action = m.Modal.OptionActions[i]
+		} else if i == 0 {
+			action = "cancel"
+		}
+		options = append(options, ui.ConfirmOption{Label: label, Action: action, Danger: i > 0 && m.Modal.Dangerous})
+	}
+	return options
+}
+
+func (m Model) focusedModalAction() string {
+	if m.Modal.Selected < 0 || m.Modal.Selected >= len(m.Modal.Options) {
+		return "cancel"
+	}
+	if m.Modal.Selected < len(m.Modal.OptionActions) && m.Modal.OptionActions[m.Modal.Selected] != "" {
+		return m.Modal.OptionActions[m.Modal.Selected]
+	}
+	if m.Modal.Selected == 0 {
+		return "cancel"
+	}
+	return m.Modal.Action
 }
 
 func fitSize(text string, width, height int) string {

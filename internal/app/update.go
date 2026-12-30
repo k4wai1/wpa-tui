@@ -475,7 +475,7 @@ func (m Model) updateModalKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
-		if m.Modal.Selected == 0 {
+		if m.focusedModalAction() == "cancel" {
 			m.answerPipelineRemedy(false)
 			m.Modal = Modal{}
 			m.confirmData = confirmationData{}
