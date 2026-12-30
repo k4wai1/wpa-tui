@@ -26,7 +26,7 @@
 ## Fase 3 — Core
 
 - [ ] T011 Implementar `internal/backend/native/runner_exec.go` (kill de grupo de procesos, captura acotada).
-- [ ] T012 Implementar `internal/backend/native/lock.go` y `state.go` (`/var/lib/wpa-tui`, `/run/wpa-tui`).
+- [ ] T012 Implementar `internal/backend/native/lock.go` y `state.go` (`/var/lib/wpa-tui`, `/run/wpa-tui`); `StateStore.PendingDir` y `native.Options.RecoveryDir` delegan `pending-op.json` y `snapshots/` en `internal/recovery` bajo `$XDG_STATE_HOME/wpa-tui/` (fallback `~/.local/state/wpa-tui/`). Implementado; pendiente validación del coordinador y QA manual.
 - [ ] T013 Implementar `internal/backend/native/configstore.go` con vista previa, validación y restore.
 - [ ] T014 Implementar `internal/backend/native/detect.go` y `tools.go`.
 
@@ -46,6 +46,7 @@
 ## Fase 6 — QA
 
 - [ ] T022 QA manual en Void/runit: parar/arrancar servicios, aplicar/restaurar configuración, lock obsoleto tras matar la app. Anotar entorno y resultado.
+  - **QA pendiente**: no ejecutado en el sistema anfitrión para no alterar la red/servicios; incluye comprobar la ruta XDG state real y el lock `/run/wpa-tui/lock` con el binario.
   - **QA pendiente**: No ejecutado para no alterar la red, el hostname, la configuración o los servicios del sistema anfitrión; requiere QA manual aislado.
 
 ## Dependencias

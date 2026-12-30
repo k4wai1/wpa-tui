@@ -35,6 +35,7 @@ Fuente de referencia para la UI, el orquestador de conexión, el motor de diagn�
 | `WPA-TUI-E016` | Required tool missing | Sistema | error | Falta una herramienta del backend (`iw`, `wpa_cli`, `dhcpcd`, `rfkill`, `ip`, `sv`…) | Instalar el paquete correspondiente (ver `docs/backends.md`) |
 | `WPA-TUI-E017` | Operation timeout | Varias | error | Un comando o etapa superó su timeout | Reintentar; revisar Diagnostics/Logs |
 | `WPA-TUI-E018` | Unsupported security | Autenticación | error | Tipo de seguridad no soportado por wpa-tui o por la herramienta | Configurar la red manualmente o actualizar wpa-tui |
+| `WPA-TUI-E019` | Pending operation snapshot invalid | Recuperación | error | El snapshot de la operación pendiente está corrupto, incompleto o no coincide con `pending-op.json` | Revisar el snapshot en el directorio de estado o restaurar la configuración manualmente; `pending-op.json` se conserva para revisión |
 
 ## Remediaciones declaradas y soporte nativo
 
@@ -60,6 +61,7 @@ La columna «Remediación declarada» resume `ErrorSpec.Remedies` en `internal/d
 | `E016` | Ninguna | — | Mostrar herramienta/paquete; no instala paquetes |
 | `E017` | Reintentar etapa/comando (0) | safe / 1 | **Requiere contexto original**; no implementada como reintento nativo autónomo |
 | `E018` | Ninguna | — | Explicar limitación y edición manual |
+| `E019` | Ninguna | — | `internal/recovery` devuelve el error normalizado y conserva `pending-op.json` para revisión manual; no borra el snapshot |
 
 ## Flujo de presentación al usuario
 

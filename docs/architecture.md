@@ -16,6 +16,7 @@ wpa-tui es un binario único en Go que ejecuta una TUI en la terminal y orquesta
 │ internal/ui          tema, estilos, componentes, vistas       │
 ├──────────────────────────────────────────────────────────────┤
 │ internal/connect     pipeline de conexión, etapas, rollback   │
+│ internal/recovery    pending-op.json, snapshots y arranque    │
 │ internal/diag        checks, catálogo de errores, remediación │
 ├──────────────────────────────────────────────────────────────┤
 │ internal/backend     interfaz Backend, modelos, errores       │
@@ -38,7 +39,7 @@ Regla de dependencias: `internal/app`, `internal/app/screens` e `internal/ui` no
 | Entrada | `cmd/wpa-tui` | Parsear flags, resolver config, decidir modo (TUI, `--help`, `--version`, `--export-diagnostics`), traducir errores a códigos de salida, capturar señales | Lógica de red ni UI |
 | Aplicación | `internal/app` | Estado global, navegación, foco, modales, toasts, serialización de operaciones, cabecera de estado | Ejecutar comandos ni leer archivos del sistema |
 | Presentación | `internal/ui`, `internal/app/screens/*` | Componentes, temas, layout, formularios, listas, vistas por sección | Reglas de negocio |
-| Orquestación | `internal/connect`, `internal/diag` | Pipeline de conexión, rollback, checks de salud, remediaciones, catálogo de errores, informes | Renderizar ni invocar `exec` directamente |
+| Orquestación | `internal/connect`, `internal/diag`, `internal/recovery` | Pipeline de conexión, rollback, checks de salud, remediaciones, catálogo de errores, informes y recuperación de operaciones pendientes al arrancar | Renderizar ni invocar `exec` directamente |
 | Contrato | `internal/backend` | Interfaz `Backend`, modelos, `Capabilities`, errores `WPA-TUI-Exxx`, tipos `Secret` | Implementación del sistema |
 | Backend nativo | `internal/backend/native` | Implementación Void/runit (y systemd/OpenRC): herramientas, configstore, servicios, runner, lock, estado | UI |
 | Configuración | `internal/config` | Struct `Config`, defaults, carga con precedencia, TOML, guardado atómico | Sistema de red |
@@ -112,6 +113,7 @@ Cada etapa emite eventos de progreso al coordinador de operaciones, que los conv
 - **Operaciones de lectura**: escaneo, estado y diagnóstico pueden solaparse si no interfieren; el backend decide con el lock exclusivo solo para mutaciones.
 - **Cancelación**: `Esc`/`Ctrl+C` durante una operación dispara cancelación del contexto; el backend mata el grupo de procesos en curso y ejecuta rollback si la operación había empezado a mutar.
 - **Lock entre procesos**: `/run/wpa-tui/lock` con PID y detección de obsoletos; se toma antes de cualquier mutación y se libera al terminar.
+- **Recuperación al arranque**: antes de mostrar la UI, `cmd/wpa-tui` ejecuta una vez `recovery.Service.RestoreOnStartup(ctx)` bajo el mismo lock exclusivo (`/run/wpa-tui/lock`) y con timeout/cancelación. Según `pending-op.json`: operación completada → se limpia el manifiesto sin tocar el sistema; operación en curso con snapshot válido → se restaura y se limpia; snapshot corrupto o inválido → error `WPA-TUI-E019`, se conserva `pending-op.json` para revisión manual; operación sin snapshot → se marca `non_restorable` y solo se aplica una remediación de catálogo clasificada `safe` (nunca disruptiva/destructiva sin confirmación). El resultado se registra y se muestra como aviso no bloqueante en la TUI.
 - **Estado inicial**: al arrancar se detecta el estado real (conectado, interfaz, perfil) sin lanzar operaciones de red.
 
 ## 6. Persistencia y rutas
@@ -125,8 +127,8 @@ Cada etapa emite eventos de progreso al coordinador de operaciones, que los conv
 | `/var/lib/wpa-tui/networks.json` | Metadatos de perfiles (prioridad, autoconnect, última conexión) | `0600` root | Estado mutable |
 | `/var/lib/wpa-tui/backups/<parent>-<base>/<timestamp>` | Copias de seguridad | `0600` root | Ruta formada por `ConfigStore.backupRoot`; retención de las últimas 5 |
 | `/run/wpa-tui/lock` | Lock de operación mutante | `0600` root | Runtime, se limpia al reiniciar |
-| `/var/lib/wpa-tui/pending-op.json` | Manifiesto de operación pendiente | `0600` root | Implementación actual de `StateStore`; los planes mencionan `/run/wpa-tui/`, discrepancia pendiente de resolver. No se consulta al arrancar en la revisión actual |
-| `/var/lib/wpa-tui/snapshots/<id>/` | Payload y metadatos del snapshot | `0600`/`0700` root | Archivos de configuración originales; deben protegerse como material sensible |
+| `$XDG_STATE_HOME/wpa-tui/pending-op.json` | Manifiesto de operación pendiente | `0600` | Resolución en `config.DefaultStateDir(env)` con fallback `~/.local/state/wpa-tui/`; solo metadatos, sin configuración ni credenciales. Lo consume `internal/recovery` al arrancar |
+| `$XDG_STATE_HOME/wpa-tui/snapshots/<id>/` | Payload y metadatos del snapshot | `0600`/`0700` | Junto a `pending-op.json`; archivos de configuración originales, material sensible. Se limpia al restaurar o completar la operación |
 | Log opcional | Eventos redactados | `0600` | Desactivado por defecto |
 
 ## 7. Manejo de errores

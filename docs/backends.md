@@ -95,8 +95,9 @@ static domain_name_servers=198.51.100.1 203.0.113.1
 - `/var/lib/wpa-tui/networks.json`: metadatos por perfil (id, SSID, autoconnect, prioridad, última conexión, origen gestionado/ajeno).
 - `/var/lib/wpa-tui/backups/`: copias con retención de las últimas 5 por archivo.
 - `/run/wpa-tui/lock`: lock de operación mutante.
-- `/var/lib/wpa-tui/pending-op.json`: manifiesto de operación pendiente en la implementación actual; los planes mencionan `/run/wpa-tui/pending-op.json`, discrepancia pendiente de resolver.
-- `/var/lib/wpa-tui/snapshots/<id>/`: payload y metadatos del snapshot. El manifiesto no contiene la configuración, pero los archivos del snapshot sí pueden contener secretos y usan permisos `0600`.
+- `$XDG_STATE_HOME/wpa-tui/pending-op.json` (fallback `~/.local/state/wpa-tui/pending-op.json`): manifiesto de operación pendiente, con permisos `0600`. Solo contiene metadatos (id, estado, snapshot asociado y marcas de tiempo); nunca configuración ni credenciales. La ruta se resuelve en `config.DefaultStateDir(env)` y se inyecta en `native.Options.RecoveryDir` y en `recovery.Store`.
+- `$XDG_STATE_HOME/wpa-tui/snapshots/<id>/`: payload y metadatos del snapshot, junto al manifiesto. Los archivos pueden contener secretos y usan permisos `0600` (directorio `0700`). `internal/recovery` los lee al arrancar; al restaurar o completar una operación se eliminan.
+- Las copias de seguridad de configuración (`/var/lib/wpa-tui/backups/`) y `networks.json` no cambian de ubicación en esta iteración.
 
 ## 5. Servicios e init systems
 

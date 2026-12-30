@@ -25,7 +25,7 @@ internal/backend/native/
   wpa_path.go                  # detección de la ruta WPA desde cmdline en ProcDir
   service.go                   # sv/systemctl/rc-service y WaitReady para los tres init
   configstore.go               # lectura/escritura atómica, backups, retención y restore
-  state.go                     # /var/lib/wpa-tui, redes y snapshots
+  state.go                     # /var/lib/wpa-tui (redes), delegación de snapshots a internal/recovery
   lock.go                      # FileLocker con flock/PID; lock por defecto /run/wpa-tui/lock
   connect.go, profiles.go      # wpa_cli/wpa_supplicant, asociación y perfiles
   verify.go                    # gateway, DNS, HTTP y portal cautivo
@@ -57,9 +57,9 @@ testdata/fixtures/
 - **D-04 — Lock exclusivo en `/run/wpa-tui/lock` con detección de obsoletos**
   - Motivo: evita dos instancias mutando a la vez y sobrevive a reinicios del sistema (runtime limpio).
   - Alternativas consideradas: solo lock en memoria (descartada: no protege entre procesos); lock en `/var/lib` (descartada: persiste innecesariamente).
-- **D-05 — Estado mutable en `/var/lib/wpa-tui/` y runtime en `/run/wpa-tui/`**
-  - Motivo: separación estándar FHS; backups y metadatos sobreviven reinicios.
-  - Alternativas consideradas: todo en `/etc` (descartada: mezcla estado y configuración); todo en XDG de root (descartada: menos predecible para herramientas del sistema).
+- **D-05 — Estado mutable en `/var/lib/wpa-tui/`, recuperación en XDG state y runtime en `/run/wpa-tui/`**
+  - Motivo: `networks.json` y backups siguen en FHS; `pending-op.json` y `snapshots/` se resuelven con `config.DefaultStateDir(env)` (`$XDG_STATE_HOME/wpa-tui/`, fallback `~/.local/state/wpa-tui/`) para poder inyectar la ruta en tests y separar el estado de recuperación por usuario.
+  - Alternativas consideradas: todo en `/etc` (descartada: mezcla estado y configuración); todo en `/var/lib/wpa-tui/` (descartada para recuperación: la iteración exige XDG state inyectable); todo en `/run` (descartada: se pierde al reiniciar).
 
 ## Contrato de datos / interfaces
 
@@ -68,8 +68,8 @@ testdata/fixtures/
 - **Interfaz `ServiceManager`**: `Status`, `Start`, `Stop`, `Restart`, `WaitReady`.
 - **Interfaz `ConfigStore`**: `Read`, `Preview`, `ApplyAtomic`, `Backup`, `Restore`, `Validate`.
 - **Métodos del Backend**: los de 001–004 y 006; `Detect`, `Capabilities`, `PreviewConfigChanges`, `Snapshot`, `RestoreSnapshot`.
-- **Errores**: `docs/error-catalog.md` completo (`E001`–`E018`).
-- **Archivos y rutas**: `/etc/wpa_supplicant/…`, `/etc/dhcpcd.conf`, `/etc/hostname`, `/var/lib/wpa-tui/{networks.json,backups/}`, `/run/wpa-tui/{lock,*.tmp}`, `/run/wpa_supplicant/`.
+- **Errores**: `docs/error-catalog.md` completo (`E001`–`E019`).
+- **Archivos y rutas**: `/etc/wpa_supplicant/…`, `/etc/dhcpcd.conf`, `/etc/hostname`, `/var/lib/wpa-tui/{networks.json,backups/}`, `$XDG_STATE_HOME/wpa-tui/{pending-op.json,snapshots/}` (fallback `~/.local/state/wpa-tui/`), `/run/wpa-tui/{lock,*.tmp}`, `/run/wpa_supplicant/`.
 
 ## Estrategia de pruebas
 
