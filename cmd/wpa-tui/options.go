@@ -78,7 +78,8 @@ Flags:
   --version, -v                Show version, commit and build date
 
 Environment:
-  NO_COLOR, WPA_TUI_BACKEND, WPA_TUI_INTERFACE, WPA_TUI_CONFIG, WPA_TUI_DEBUG
+  NO_COLOR, WPA_TUI_BACKEND, WPA_TUI_INTERFACE, WPA_TUI_CONFIG, WPA_TUI_DEBUG,
+  WPA_TUI_LOG_FILE, WPA_TUI_LOG_LEVEL
 
 Configuration:
   $XDG_CONFIG_HOME/wpa-tui/config.toml (default: ~/.config/wpa-tui/config.toml)

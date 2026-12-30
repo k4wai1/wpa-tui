@@ -75,6 +75,22 @@ func TestExitCodes(t *testing.T) {
 	})
 }
 
+func TestDefaultConfigPathIsPassedToTUI(t *testing.T) {
+	env := map[string]string{"HOME": t.TempDir()}
+	gotPath := ""
+	factory := func(config.Config) (backend.Backend, error) { return &stubBackend{}, nil }
+	tui := func(_ backend.Backend, _ config.Config, _ *logging.Logger, path string) error {
+		gotPath = path
+		return nil
+	}
+	if code := runWithDeps(nil, env, io.Discard, io.Discard, factory, tui); code != exitOK {
+		t.Fatalf("exit code = %d", code)
+	}
+	if want := config.DefaultConfigPath(env); gotPath != want {
+		t.Fatalf("config path = %q, want %q", gotPath, want)
+	}
+}
+
 func TestInteractiveReportExporter(t *testing.T) {
 	stateDir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", stateDir)

@@ -75,6 +75,9 @@ func runWithDeps(args []string, env map[string]string, stdout, stderr io.Writer,
 	if configPath == "" {
 		configPath = env["WPA_TUI_CONFIG"]
 	}
+	if configPath == "" {
+		configPath = config.DefaultConfigPath(env)
+	}
 	overrides := config.Overrides{}
 	setString := func(name string, target **string, value string) {
 		if opts.set[name] || opts.set[shortFlag(name)] {

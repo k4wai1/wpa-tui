@@ -26,7 +26,7 @@ func TestParseOptionsRejectsInvalid(t *testing.T) {
 
 func TestHelpDocumentsFlagsAndPrivacy(t *testing.T) {
 	help := helpText()
-	for _, expected := range []string{"--export-diagnostics", "WPA_TUI_BACKEND", "Exit codes", "no telemetry", "verify_internet=false"} {
+	for _, expected := range []string{"--export-diagnostics", "WPA_TUI_BACKEND", "WPA_TUI_LOG_FILE", "WPA_TUI_LOG_LEVEL", "Exit codes", "no telemetry", "verify_internet=false"} {
 		if !strings.Contains(help, expected) {
 			t.Errorf("help missing %q", expected)
 		}
