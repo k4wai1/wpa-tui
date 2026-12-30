@@ -1,0 +1,23 @@
+# Binarios y artefactos de Go
+/wpa-tui
+/dist/
+*.test
+*.out
+coverage.*
+*.prof
+
+# Entorno local
+.env
+.env.*
+
+# Editores y sistema
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Diagnósticos exportados en pruebas manuales
+/tmp/
+diagnostics-*.txt
+diagnostics-*.json

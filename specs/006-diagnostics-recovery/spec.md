@@ -1,0 +1,88 @@
+# Spec: Diagnóstico, catálogo de errores y auto-recuperación
+
+- **Feature ID**: 006-diagnostics-recovery
+- **Estado**: Borrador
+- **Fecha**: 2026-12-30
+- **Constitución**: v0.1.0
+- **Depende de**: 001-core-tui, 005-system-orchestration
+
+## Resumen / Contexto
+
+El usuario ha pedido explícitamente que la aplicación gestione todo el proceso de conexión y que, si cada paso falla, haya configuración extra y ayuda para resolverlo. En Wi-Fi los fallos se reparten por capas (radio, driver/firmware, servicio, configuración, autenticación, DHCP, rutas, DNS, internet, portal cautivo, conflictos con otros gestores) y las herramientas del sistema devuelven mensajes crípticos y dispersos.
+
+Esta feature define el motor de diagnóstico, el catálogo de errores `WPA-TUI-Exxx`, las escaleras de remediación automática con su política de seguridad, la pantalla **Diagnostics**, el asistente de fallos y la exportación de informes redactados.
+
+## Objetivo
+
+Detectar, explicar y —cuando sea seguro— reparar automáticamente los fallos de Wi-Fi más comunes, y ofrecer al usuario un diagnóstico claro y accionable con evidencia y pasos siguientes cuando la reparación automática no sea posible o requiera su decisión.
+
+## Historias de usuario
+
+- **US-01** — Como usuario, quiero ver el estado de salud de mi Wi-Fi en una sola pantalla.
+  - Dado que abro Diagnostics, cuando se ejecutan los checks, entonces veo cada comprobación con estado pass/warn/fail/skip, explicación y acción disponible.
+- **US-02** — Como usuario, quiero que un fallo durante la conexión me diga qué pasó y qué se intentó reparar.
+  - Dado que falla la etapa `Address`, cuando termina el flujo, entonces veo el código `WPA-TUI-E009`, la causa, las reparaciones intentadas, la acción sugerida y el botón/acción para abrir Diagnostics.
+- **US-03** — Como usuario, quiero que lo que se puede arreglar solo se arregle solo.
+  - Dado que `rfkill` bloquea por software la radio, cuando inicio una conexión con política `safe-auto` o `ask`, entonces se ofrece o aplica el desbloqueo y se registra como reparación.
+- **US-04** — Como usuario, quiero decidir antes de acciones peligrosas.
+  - Dado que hay que detener un NetworkManager en conflicto o recargar un driver, cuando el motor lo detecta, entonces me pide confirmación explícita explicando el impacto.
+- **US-05** — Como usuario, quiero exportar un informe para pedir ayuda.
+  - Dado Diagnostics, cuando elijo `Export report`, entonces se guarda un informe en texto/JSON sin contraseñas ni secretos y se muestra la ruta.
+- **US-06** — Como usuario, quiero revisar los logs relevantes desde la aplicación.
+  - Dado la pantalla Logs, cuando filtro por nivel o activo el seguimiento, entonces veo los eventos de la app y las últimas líneas relevantes del sistema (saneadas).
+- **US-07** — Como usuario, quiero un asistente "Why can't I connect?" desde una red o desde Diagnostics.
+  - Dado una red seleccionada, cuando elijo la ayuda de conexión, entonces se ejecutan checks rápidos y se proponen pasos concretos ordenados por probabilidad.
+- **US-08** — Como usuario, quiero recuperarme de una operación interrumpida.
+  - Dado que la aplicación se cerró a mitad de una operación, cuando vuelvo a abrirla, entonces detecta el snapshot pendiente y ofrece restaurarlo.
+
+## Requisitos funcionales
+
+- **FR-001**: Existe un motor de diagnóstico con checks registrados e independientes: privilegios, backend disponible, init system, radio (`rfkill`), interfaz inalámbrica presente, enlace up, driver cargado (`/sys/class/net/<iface>/device/driver`), errores de firmware/driver (`dmesg` filtrado si hay permisos), binarios requeridos y versiones, servicio `wpa_supplicant` y control interface, servicio `dhcpcd`, validez de configuración, gestores en conflicto (NetworkManager, iwd, ConnMan activos), estado de asociación (`iw dev <iface> link`), dirección IP y rutas, DNS efectivo, alcance del gateway, resolución DNS, conectividad HTTP y portal cautivo.
+- **FR-002**: Cada check devuelve `id`, `title`, `status` (`pass`, `warn`, `fail`, `skip`), `detail`, `remediation` (si existe) y `requiresConfirmation` (bool). Un check que no puede ejecutarse por falta de permisos devuelve `skip` con explicación.
+- **FR-003**: El catálogo de errores `WPA-TUI-Exxx` es único y está documentado en `docs/error-catalog.md`; como mínimo: `E001` radio bloqueada por software, `E002` radio bloqueada por hardware, `E003` sin interfaz inalámbrica, `E004` driver/firmware no disponible, `E005` servicio `wpa_supplicant` no disponible, `E006` configuración inválida, `E007` autenticación fallida (credenciales), `E008` red no encontrada/fuera de rango, `E009` timeout de DHCP, `E010` sin gateway/ruta por defecto, `E011` fallo de DNS, `E012` sin acceso a internet, `E013` portal cautivo detectado, `E014` gestor de red en conflicto, `E015` permiso denegado, `E016` herramienta requerida ausente, `E017` timeout de operación, `E018` seguridad no soportada.
+- **FR-004**: Cada código tiene: título en inglés, causa probable, acción sugerida para el usuario, severidad y una escalera ordenada de remediaciones automáticas (0..n) con su clasificación (`safe`, `disruptive`, `destructive`) y máximo de intentos.
+- **FR-005**: Las remediaciones `safe` (por ejemplo, desbloquear radio por software, arrancar un servicio detenido, reintentar DHCP, aplicar DNS del perfil, regenerar configuración desde backup) pueden aplicarse automáticamente según la política configurada; las `disruptive` y `destructive` (detener otro gestor de red, recargar driver, reiniciar un servicio con conexión activa, borrar configuración) requieren confirmación explícita del usuario y nunca se ejecutan con política `safe-auto`.
+- **FR-006**: La política de auto-reparación es configurable: `ask` (por defecto: ofrece las `safe` y pregunta por el resto), `safe-auto` (aplica `safe` sin preguntar, pregunta por el resto) y `off` (solo informa). Toda remediación aplicada o rechazada se registra en el log y en el progreso de la operación.
+- **FR-007**: Las remediaciones tienen límite de intentos (por defecto 2 por remediación y 4 por operación) y backoff; si se agotan, el error final incluye qué se intentó y qué no.
+- **FR-008**: La pantalla **Diagnostics** ejecuta los checks de forma asíncrona, muestra el resultado agrupado por capas, permite `r` para repetir, abrir el detalle de cada check, ejecutar su remediación si existe, copiar el informe al portapapeles si el terminal lo soporta y exportar el informe.
+- **FR-009**: La exportación de informe (`Export report` o flag `--export-diagnostics <ruta>`) genera texto legible y/o JSON con: versión de wpa-tui, kernel, distro, init, backend y capacidades, presencia/versión de herramientas, estado de servicios, resultados de checks, últimos eventos redactados y configuración redactada; excluye contraseñas, PSK, claves y contenido de certificados.
+- **FR-010**: La pantalla **Logs** muestra el buffer de la aplicación con filtro por nivel (`debug`, `info`, `warn`, `error`), búsqueda simple y opción de seguir (`f`); puede incluir una sección de logs del sistema relevante (`wpa_supplicant`, `dhcpcd`, `dmesg`) si son legibles, saneada y acotada.
+- **FR-011**: El asistente **Why can't I connect?** está disponible desde Networks (sobre una red seleccionada), desde Saved y desde Diagnostics; ejecuta los checks relevantes al contexto y presenta una lista priorizada de causas probables con acciones.
+- **FR-012**: Al arrancar, si existe un snapshot de operación pendiente (marcador en `/run/wpa-tui/` o `/var/lib/wpa-tui/`), se ofrece restaurar la configuración previa antes de continuar.
+- **FR-013**: Toda remediación se ejecuta a través del `Backend` y respeta el bloqueo exclusivo y la idempotencia de 005; el resultado se refleja en la UI y en el log.
+- **FR-014**: Los checks y remediaciones son rápidos y cancelables; Diagnostics muestra progreso por check y no bloquea la UI.
+- **FR-015**: Los mensajes de error mostrados al usuario incluyen siempre el código (`WPA-TUI-E009`), título, causa y acción; el detalle técnico solo se muestra con `--debug` o en la vista de detalle.
+- **FR-016**: Existe una operación de diagnóstico rápido (para el asistente) y otra completa (para Diagnostics); los resultados completos se pueden volver a ejecutar.
+
+## Requisitos no funcionales
+
+- **NFR-001**: La batería completa de checks termina en ≤ 5 s en un sistema normal (checks en paralelo cuando sea posible) y nunca supera 15 s.
+- **NFR-002**: Ningún informe, log o mensaje de error contiene secretos; se aplica la redacción de 005 y hay tests dedicados.
+- **NFR-003**: Ninguna remediación `disruptive`/`destructive` se ejecuta sin confirmación salvo política explícita del usuario que lo permita (y las `destructive` nunca se permiten automáticamente).
+- **NFR-004**: Los checks no modifican el estado del sistema; solo las remediaciones lo hacen.
+- **NFR-005**: Los tests simulan cada escenario con backend/runner fake y fixtures; no dependen de red real ni de `dmesg` real.
+- **NFR-006**: El informe exportado es determinista en formato (orden estable de secciones) y seguro para compartir.
+
+## Fuera de alcance
+
+- Telemetría o envío automático de informes.
+- Análisis de espectro, interferencias o rendimiento.
+- Reparación automática de firmware ausente (solo diagnóstico y guía de instalación del paquete).
+- Soporte de otros gestores de red más allá de detectarlos y avisar del conflicto.
+
+## Criterios de aceptación
+
+- [ ] Cada código `E001`–`E018` tiene entrada en `docs/error-catalog.md`, test de clasificación y, si aplica, remediación probada con backend falso.
+- [ ] La política `ask`/`safe-auto`/`off` se respeta en todos los escenarios (test).
+- [ ] Las remediaciones `disruptive`/`destructive` nunca se ejecutan sin confirmación (test).
+- [ ] Diagnostics muestra todos los checks con estados y detalles; `r` repite; detalle y exportación funcionan.
+- [ ] El informe exportado no contiene secretos (test con configuración que incluya PSK/contraseñas).
+- [ ] El asistente "Why can't I connect?" produce causas priorizadas y acciones para escenarios simulados.
+- [ ] La recuperación de snapshot pendiente funciona al arrancar (test).
+- [ ] QA manual en Void con radio bloqueada, servicio parado, contraseña mala y sin root.
+
+## Preguntas abiertas
+
+- [ ] Confirmar si `dmesg` se lee siempre con root o se omite en solo lectura (propuesta: omitir como `skip` si no hay permisos, sin fallar).
+- [ ] Decidir si la exportación por defecto es texto o JSON (propuesta: texto legible por defecto; `--export-diagnostics-json` o extensión `.json` para JSON).
+- [ ] Confirmar si el asistente debe poder lanzar el flujo de conexión al final (propuesta: sí, con acción `Connect` al final de las sugerencias cuando proceda).
