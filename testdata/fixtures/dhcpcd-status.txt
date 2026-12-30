@@ -1,0 +1,9 @@
+# Synthetic dhcpcd -U wlan0 lease output using documentation-only addresses.
+broadcast_address=192.0.2.255
+dhcp_lease_time=3600
+domain_name_servers=192.0.2.1 192.0.2.2
+ip_address=192.0.2.25
+network_number=192.0.2.0
+routers=192.0.2.1
+subnet_cidr=24
+subnet_mask=255.255.255.0
