@@ -225,7 +225,7 @@ func TestNativeRemedyRenewReleaseReapplyAndRegenerate(t *testing.T) {
 }
 
 func TestNativeHelperAliasesErrorsAndPureCleanup(t *testing.T) {
-	options := Options{InitSystem: "unknown", EffectiveUID: func() int { return 0 }, PathExists: func(string) bool { return false }, LookPath: func(name string) (string, error) { return "", errors.New("not found") }, Now: func() time.Time { return time.Unix(1700000000, 0).UTC() }}
+	options := Options{InitSystem: "unknown", ProcDir: t.TempDir(), EffectiveUID: func() int { return 0 }, PathExists: func(string) bool { return false }, LookPath: func(name string) (string, error) { return "", errors.New("not found") }, Now: func() time.Time { return time.Unix(1700000000, 0).UTC() }}
 	if New(&nativeTestRunner{}, options) == nil || NewRunner(10) == nil || NewLocker(t.TempDir()) == nil || NewBackend(&nativeTestRunner{}, options) == nil {
 		t.Fatal("constructor alias returned nil")
 	}

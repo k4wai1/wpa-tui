@@ -28,6 +28,7 @@ type Options struct {
 	ControlDir   string
 	SysClassNet  string
 	ServiceDir   string
+	ProcDir      string
 
 	InitSystem   string
 	LookPath     func(string) (string, error)
@@ -56,6 +57,7 @@ func DefaultOptions() Options {
 		ControlDir:     "/run/wpa_supplicant",
 		SysClassNet:    "/sys/class/net",
 		ServiceDir:     "/var/service",
+		ProcDir:        "/proc",
 		CommandTimeout: DefaultCommandTimeout,
 		ScanTimeout:    10 * time.Second,
 		AuthTimeout:    20 * time.Second,
@@ -85,8 +87,10 @@ type Backend struct {
 
 func NewBackend(runner backend.Runner, optionValues ...Options) *Backend {
 	options := DefaultOptions()
+	detectWPA := true
 	if len(optionValues) != 0 {
 		options = mergeOptions(options, optionValues[0])
+		detectWPA = optionValues[0].WPAConfig == ""
 	}
 	if runner == nil {
 		runner = NewExecRunner()
@@ -99,6 +103,11 @@ func NewBackend(runner backend.Runner, optionValues ...Options) *Backend {
 	}
 	if options.PathExists == nil {
 		options.PathExists = defaultPathExists
+	}
+	if detectWPA {
+		if detected := detectWPAConfigPath(options.ProcDir, options.PathExists); detected != "" {
+			options.WPAConfig = detected
+		}
 	}
 	initSystem := options.InitSystem
 	if initSystem == "" {
@@ -182,6 +191,9 @@ func mergeOptions(defaults, supplied Options) Options {
 	}
 	if supplied.ServiceDir != "" {
 		defaults.ServiceDir = supplied.ServiceDir
+	}
+	if supplied.ProcDir != "" {
+		defaults.ProcDir = supplied.ProcDir
 	}
 	if supplied.InitSystem != "" {
 		defaults.InitSystem = supplied.InitSystem
