@@ -289,8 +289,17 @@ verify_checksum() {
 
 install_binary() {
 	bin=$1
-	run_root mkdir -p "$(dirname "$INSTALL_PATH")"
-	run_root install -m 0755 "$bin" "$INSTALL_PATH"
+	dir=$(dirname "$INSTALL_PATH")
+	if [ "$(id -u)" -eq 0 ]; then
+		mkdir -p "$dir"
+		install -m 0755 "$bin" "$INSTALL_PATH"
+	elif (mkdir -p "$dir" && [ -w "$dir" ]) 2>/dev/null; then
+		# User-writable prefix (for example --prefix "$HOME/.local"): no sudo.
+		install -m 0755 "$bin" "$INSTALL_PATH"
+	else
+		run_root mkdir -p "$dir"
+		run_root install -m 0755 "$bin" "$INSTALL_PATH"
+	fi
 	echo "Installed $INSTALL_PATH ($("$INSTALL_PATH" --version 2>/dev/null | head -n 1 || echo wpa-tui))"
 }
 
