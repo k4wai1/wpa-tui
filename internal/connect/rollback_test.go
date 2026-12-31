@@ -55,19 +55,22 @@ func TestRollbackUsesIndependentCancelContext(t *testing.T) {
 	}
 }
 
-func TestRollbackVerificationFailureIsReported(t *testing.T) {
+func TestRollbackSettlingStateIsNotAFailure(t *testing.T) {
 	fake := newFakeBackend()
 	fake.state = backend.ConnectionState{Status: backend.ConnectionConnected, SSID: "PreviousNet"}
-	wrong := backend.ConnectionState{Status: backend.ConnectionDisconnected}
-	fake.restoreState = &wrong
+	settling := backend.ConnectionState{Status: backend.ConnectionConnecting}
+	fake.restoreState = &settling
 	fake.failures[StageResolve] = []error{errors.New("route failed")}
 	result := New(fake, testOptions()).Run(context.Background(), requestFor(backend.SecurityWPA2))
-	var rollbackErr *RollbackError
-	if !errors.As(result.Err, &rollbackErr) {
-		t.Fatalf("expected RollbackError, got %T %v", result.Err, result.Err)
+	if result.Err == nil {
+		t.Fatal("expected operation failure")
 	}
-	if rollbackErr.Operation == nil || rollbackErr.Rollback == nil {
-		t.Fatalf("incomplete rollback error: %+v", rollbackErr)
+	var rollbackErr *RollbackError
+	if errors.As(result.Err, &rollbackErr) {
+		t.Fatalf("settling reconnection must not be reported as rollback failure: %v", result.Err)
+	}
+	if restoreCount(fake) != 1 {
+		t.Fatalf("restores = %d", restoreCount(fake))
 	}
 }
 

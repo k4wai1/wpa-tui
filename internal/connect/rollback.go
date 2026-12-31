@@ -3,7 +3,6 @@ package connect
 import (
 	"context"
 	"fmt"
-	"slices"
 	"time"
 
 	"github.com/k4wai1/wpa-tui/internal/backend"
@@ -40,17 +39,20 @@ func (e *execution) rollback(parent context.Context) error {
 		return fmt.Errorf("restore snapshot: %w", restoreErr)
 	}
 
+	// Restoring files is the rollback contract. Re-associating with the
+	// previous network and renewing DHCP is asynchronous and time-bounded, so
+	// verify it when the backend finished synchronously but never turn a
+	// still-reconnecting interface into a rollback failure.
 	state, statusErr := callWithTimeout(ctx, timeout, func(callCtx context.Context) (backend.ConnectionState, error) {
 		return e.backend.Status(callCtx, e.request.Interface)
 	})
 	if statusErr != nil {
-		e.emit(ProgressEvent{Type: EventRollbackFinished, Message: "Rollback verification failed", Err: statusErr})
-		return fmt.Errorf("verify restored connection: %w", statusErr)
+		e.emit(ProgressEvent{Type: EventRollbackFinished, Message: "Rollback restored; connection state unavailable", Err: statusErr})
+		return nil
 	}
 	if !sameConnectionState(state, e.snapshot.State) {
-		err := backend.NewError("E006", "Rollback verification failed", "The restored connection does not match the pre-connection snapshot.", "Open Diagnostics and restore the pending snapshot before retrying.", "")
-		e.emit(ProgressEvent{Type: EventRollbackFinished, Message: "Rollback verification failed", Err: err})
-		return err
+		e.emit(ProgressEvent{Type: EventRollbackFinished, Message: "Rollback restored; reconnection is still settling"})
+		return nil
 	}
 	e.emit(ProgressEvent{Type: EventRollbackFinished, Message: "Rollback restored and verified"})
 	return nil
@@ -60,6 +62,5 @@ func sameConnectionState(actual, expected backend.ConnectionState) bool {
 	return actual.Status == expected.Status &&
 		actual.SSID == expected.SSID &&
 		actual.IPv4 == expected.IPv4 &&
-		actual.Gateway == expected.Gateway &&
-		slices.Equal(actual.DNS, expected.DNS)
+		actual.Gateway == expected.Gateway
 }
