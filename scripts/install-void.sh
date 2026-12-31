@@ -358,6 +358,21 @@ clone_source() {
 }
 
 build_and_install_source() {
+	if [ "$DRY_RUN" -eq 1 ]; then
+		if [ -n "$REPO_ROOT" ]; then
+			echo "Plan: build $REPO_ROOT/cmd/wpa-tui with CGO_ENABLED=0"
+		else
+			if [ -n "$TAG" ]; then
+				echo "Plan: clone $REPO_URL (tag $TAG)"
+			else
+				echo "Plan: clone $REPO_URL"
+			fi
+			echo "Plan: build ./cmd/wpa-tui with CGO_ENABLED=0"
+		fi
+		echo "Plan: install binary to $INSTALL_PATH"
+		return 0
+	fi
+
 	if ! command -v go >/dev/null 2>&1; then
 		die "go is not available after package installation"
 	fi
@@ -371,12 +386,6 @@ build_and_install_source() {
 	fi
 	commit=$(git -C "$REPO_ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)
 	date=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-
-	if [ "$DRY_RUN" -eq 1 ]; then
-		echo "Plan: build $REPO_ROOT/cmd/wpa-tui with CGO_ENABLED=0 (version=$version commit=$commit)"
-		echo "Plan: install binary to $INSTALL_PATH"
-		return 0
-	fi
 
 	say "Building wpa-tui from source (version=$version commit=$commit)"
 	build_dir=$(mktemp -d "${TMPDIR:-/tmp}/wpa-tui-build.XXXXXX")
