@@ -38,18 +38,52 @@ Los detalles y decisiones abiertas están en cada `spec.md`; `tasks.md` es la li
 
 ## Instalación en Void Linux
 
-El script [`scripts/install-void.sh`](scripts/install-void.sh) está pensado para ejecutarse desde este repositorio en Void Linux:
+Instalación rápida con un solo comando (no requiere clonar el repositorio ni tener Go):
 
 ```bash
+curl -fsSL https://raw.githubusercontent.com/k4wai1/wpa-tui/main/scripts/install-void.sh | sh
+```
+
+Para ver el plan sin modificar nada:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/k4wai1/wpa-tui/main/scripts/install-void.sh | sh -s -- --dry-run
+```
+
+También funciona desde un checkout local (en ese caso compila el código del checkout):
+
+```bash
+git clone https://github.com/k4wai1/wpa-tui.git
+cd wpa-tui
 ./scripts/install-void.sh --dry-run   # muestra el plan sin modificar nada
 ./scripts/install-void.sh             # pide confirmación y usa sudo/doas como root
 ```
 
-- Avisa antes de continuar de que `wpa-tui` usa **`wpa_supplicant`** (con `wpa_cli`, `dhcpcd`, `iw`, `rfkill` e `ip`) y **no** NetworkManager, `iwd` ni ConnMan; mezclarlos puede romper la conectividad o la configuración de red. También avisa si detecta esos servicios instalados/habilitados.
-- Comprueba las herramientas/dependencias antes de empezar, valida los paquetes que falten con `xbps-install -Sn` y los instala como root con `xbps-install -Sy` (`wpa_supplicant`, `dhcpcd`, `iw`, `iproute2`, `util-linux`, `runit`, `inetutils-hostname` y `go` si falta).
-- Tras comprobar que las dependencias están presentes, compila el binario más reciente del checkout (`CGO_ENABLED=0`, con versión/commit/fecha) y lo instala en `/usr/local/bin/wpa-tui` (prefijo configurable con `--prefix` o `WPA_TUI_PREFIX`).
+Qué hace el instalador [`scripts/install-void.sh`](scripts/install-void.sh):
+
+- **Avisa antes de continuar** de que `wpa-tui` usa **`wpa_supplicant`** (con `wpa_cli`, `dhcpcd`, `iw`, `rfkill` e `ip`) y **no** NetworkManager, `iwd` ni ConnMan; mezclarlos puede romper la conectividad o la configuración de red. También avisa si detecta esos servicios instalados/habilitados.
+- **Comprueba las herramientas/dependencias antes de instalar**: valida los paquetes que falten con `xbps-install -Sn` y los instala como root con `xbps-install -Sy` (`wpa_supplicant`, `dhcpcd`, `iw`, `iproute2`, `util-linux`, `runit`, `inetutils-hostname`; `go`/`git` solo si va a compilar desde fuente).
+- **Descarga el último release** desde [GitHub Releases](https://github.com/k4wai1/wpa-tui/releases) para `linux/amd64` o `linux/arm64`, verifica el `SHA256SUMS` y lo instala en `/usr/local/bin/wpa-tui` (prefijo configurable con `--prefix` o `WPA_TUI_PREFIX`). Si la descarga falla, intenta compilar desde el repositorio automáticamente.
+- **Pide confirmación** antes de instalar (desde el terminal, incluso cuando se ejecuta con `curl | sh`). Usa `--yes` para instalaciones no interactivas. Si no hay terminal y no se pasa `--yes`, se detiene sin tocar nada.
 - No reescribe perfiles Wi-Fi ni enlaza servicios automáticamente; si faltan, recuerda cómo habilitar `wpa_supplicant` y `dhcpcd`. Aun así, conviene respaldar `/etc/wpa_supplicant`, `/etc/dhcpcd.conf` y `/etc/resolv.conf` antes de probar.
-- Opciones: `--yes`, `--dry-run`, `--prefix DIR`, `--help`.
+
+Opciones:
+
+```bash
+--yes            # sin confirmación
+--dry-run        # muestra el plan sin instalar ni modificar nada
+--prefix DIR     # prefijo de instalación (por defecto /usr/local)
+--tag TAG        # release concreto, p. ej. v0.1.0 (por defecto: último)
+--source         # compila desde el código fuente clonado temporalmente (requiere go)
+--binary         # fuerza la descarga del binario del release
+--help           # ayuda
+```
+
+También acepta `WPA_TUI_PREFIX`, `WPA_TUI_TAG` y `WPA_TUI_VERSION`. Tras instalar, ejecuta:
+
+```bash
+sudo wpa-tui
+```
 
 ## Compilación y verificación
 
