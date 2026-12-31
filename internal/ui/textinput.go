@@ -117,9 +117,19 @@ func (ti TextInput) Render(s Styles, width int) string {
 	}
 
 	var b strings.Builder
+	prefix := "  "
+	labelStyle := s.FieldLabel
+	if ti.Focused {
+		if s.Theme.ASCII {
+			prefix = s.Cursor.Render("> ")
+		} else {
+			prefix = s.Cursor.Render("▌ ")
+		}
+		labelStyle = s.Cursor
+	}
 
 	if ti.Label != "" {
-		b.WriteString(s.FieldLabel.Render(ti.Label) + "\n")
+		b.WriteString(prefix + labelStyle.Render(ti.Label) + "\n")
 	}
 
 	display := ti.DisplayValue()
@@ -161,11 +171,11 @@ func (ti TextInput) Render(s Styles, width int) string {
 	if innerWidth < 10 {
 		innerWidth = 10
 	}
-	inputLine = Truncate(inputLine, innerWidth, s.Theme.ASCII)
-	b.WriteString("  " + inputLine + "\n")
+	inputLine = TruncateANSI(inputLine, innerWidth, s.Theme.ASCII)
+	b.WriteString(prefix + inputLine + "\n")
 
 	if ti.Error != "" {
-		b.WriteString("  " + s.FieldError.Render(Truncate(ti.Error, width-2, s.Theme.ASCII)) + "\n")
+		b.WriteString(prefix + s.FieldError.Render(Truncate(ti.Error, width-2, s.Theme.ASCII)) + "\n")
 	}
 
 	return b.String()

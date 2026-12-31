@@ -367,6 +367,9 @@ func (m *NetworksModel) View(s ui.Styles, width, height int) string {
 	if m.ReadOnly {
 		b.WriteString(ui.ReadOnlyBanner(s, width) + "\n")
 	}
+	if !(m.State == NetworksReady && m.ShowDetail) {
+		b.WriteString(ui.Heading(s, m.Title()) + "\n")
+	}
 
 	switch m.State {
 	case NetworksLoading:
@@ -502,10 +505,7 @@ func (m *NetworksModel) renderNetworkRow(s ui.Styles, n backend.Network, selecte
 	line := fmt.Sprintf("%-24s %-6s %-12s %-10s %s",
 		ssid, signal, ui.Truncate(security, 12, t.ASCII), ui.Truncate(band, 10, t.ASCII), state)
 
-	if selected {
-		return s.Selected.Render("> " + ui.Truncate(line, width-2, t.ASCII))
-	}
-	return s.ListItem.Render("  " + ui.Truncate(line, width-2, t.ASCII))
+	return ui.Row(s, selected, line, width, t.ASCII)
 }
 
 func (m *NetworksModel) renderDetail(s ui.Styles, width, height int) string {
@@ -516,7 +516,7 @@ func (m *NetworksModel) renderDetail(s ui.Styles, width, height int) string {
 	t := s.Theme
 	var b strings.Builder
 
-	b.WriteString(s.Title.Render(n.SSID) + "\n\n")
+	b.WriteString(ui.Heading(s, n.SSID) + "\n\n")
 
 	// Summary
 	b.WriteString(s.FieldLabel.Render("Security:") + " " + n.Security + "\n")

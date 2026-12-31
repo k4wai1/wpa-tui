@@ -1,8 +1,8 @@
-Why can't I connect to "TestNetwork"?
+▌ Why can't I connect to "TestNetwork"?
 
 Most likely causes:
 
-> 1. Radio is soft-blocked [WPA-TUI-E001]
+▌ 1. Radio is soft-blocked [WPA-TUI-E001]
       rfkill has disabled the Wi-Fi adapter.
       → Unblock the radio and try again
 

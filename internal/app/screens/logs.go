@@ -201,6 +201,7 @@ func (m *LogsModel) View(s ui.Styles, width, height int) string {
 	if m.ReadOnly {
 		b.WriteString(ui.ReadOnlyBanner(s, width) + "\n")
 	}
+	b.WriteString(ui.Heading(s, m.Title()) + "\n")
 
 	// Status line
 	status := fmt.Sprintf("Level: %s", m.MinLevel.String())
@@ -271,7 +272,7 @@ func (m *LogsModel) renderLogEntry(s ui.Styles, entry backend.LogEntry, selected
 	line := fmt.Sprintf("%s %s %s", timeStr, levelStr, entry.Message)
 
 	if selected {
-		return s.Selected.Render("> " + ui.Truncate(line, width-2, t.ASCII))
+		return ui.Row(s, true, line, width, t.ASCII)
 	}
-	return levelStyle.Render(ui.Truncate("  "+line, width-2, t.ASCII))
+	return levelStyle.Render(ui.Truncate("  "+line, width, t.ASCII))
 }

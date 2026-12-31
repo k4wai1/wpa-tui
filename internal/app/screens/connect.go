@@ -652,7 +652,7 @@ func (m *ConnectModel) renderCredentials(s ui.Styles, width, height int) string 
 	if m.Hidden {
 		b.WriteString(s.Muted.Render("Enter the hidden SSID and select its security.") + "\n\n")
 	} else {
-		b.WriteString(s.Title.Render(fmt.Sprintf("Connect to %q", m.Network.SSID)) + "\n")
+		b.WriteString(ui.Heading(s, fmt.Sprintf("Connect to %q", m.Network.SSID)) + "\n")
 		b.WriteString(s.Muted.Render("Security: "+m.Network.Security) + "\n\n")
 	}
 

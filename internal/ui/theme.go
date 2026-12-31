@@ -52,36 +52,36 @@ type Palette struct {
 	SelectedFg lipgloss.Color
 }
 
-// DarkPalette is the default dark theme.
+// DarkPalette is the default dark theme (Slate/Tokyo-inspired palette).
 var DarkPalette = Palette{
-	Background: lipgloss.Color("0"),
-	Foreground: lipgloss.Color("15"),
-	Muted:      lipgloss.Color("8"),
-	Accent:     lipgloss.Color("12"),
-	Success:    lipgloss.Color("10"),
-	Warning:    lipgloss.Color("11"),
-	Error:      lipgloss.Color("9"),
-	Info:       lipgloss.Color("14"),
-	Highlight:  lipgloss.Color("13"),
-	Border:     lipgloss.Color("8"),
-	SelectedBg: lipgloss.Color("12"),
-	SelectedFg: lipgloss.Color("0"),
+	Background: lipgloss.Color("#0B1020"),
+	Foreground: lipgloss.Color("#E5E7EB"),
+	Muted:      lipgloss.Color("#94A3B8"),
+	Accent:     lipgloss.Color("#7C9EF5"),
+	Success:    lipgloss.Color("#34D399"),
+	Warning:    lipgloss.Color("#FBBF24"),
+	Error:      lipgloss.Color("#F87171"),
+	Info:       lipgloss.Color("#67E8F9"),
+	Highlight:  lipgloss.Color("#A78BFA"),
+	Border:     lipgloss.Color("#3A3F4B"),
+	SelectedBg: lipgloss.Color("#1E293B"),
+	SelectedFg: lipgloss.Color("#E5E7EB"),
 }
 
 // LightPalette is the light theme.
 var LightPalette = Palette{
-	Background: lipgloss.Color("15"),
-	Foreground: lipgloss.Color("0"),
-	Muted:      lipgloss.Color("8"),
-	Accent:     lipgloss.Color("4"),
-	Success:    lipgloss.Color("2"),
-	Warning:    lipgloss.Color("3"),
-	Error:      lipgloss.Color("1"),
-	Info:       lipgloss.Color("6"),
-	Highlight:  lipgloss.Color("5"),
-	Border:     lipgloss.Color("7"),
-	SelectedBg: lipgloss.Color("4"),
-	SelectedFg: lipgloss.Color("15"),
+	Background: lipgloss.Color("#FFFFFF"),
+	Foreground: lipgloss.Color("#1F2937"),
+	Muted:      lipgloss.Color("#6B7280"),
+	Accent:     lipgloss.Color("#2563EB"),
+	Success:    lipgloss.Color("#059669"),
+	Warning:    lipgloss.Color("#D97706"),
+	Error:      lipgloss.Color("#DC2626"),
+	Info:       lipgloss.Color("#0284C7"),
+	Highlight:  lipgloss.Color("#7C3AED"),
+	Border:     lipgloss.Color("#CBD5E1"),
+	SelectedBg: lipgloss.Color("#DBEAFE"),
+	SelectedFg: lipgloss.Color("#1E3A8A"),
 }
 
 // Theme bundles a palette with rendering mode flags.

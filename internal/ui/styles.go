@@ -29,6 +29,7 @@ type Styles struct {
 
 	Selected   lipgloss.Style
 	Cursor     lipgloss.Style
+	Marker     lipgloss.Style
 	ListItem   lipgloss.Style
 	ListHeader lipgloss.Style
 
@@ -51,8 +52,9 @@ type Styles struct {
 	ToastWarning lipgloss.Style
 	ToastError   lipgloss.Style
 
-	Banner lipgloss.Style
-	Border lipgloss.Style
+	Banner  lipgloss.Style
+	Border  lipgloss.Style
+	Divider lipgloss.Style
 }
 
 // NewStyles builds the shared style set for a theme.
@@ -62,27 +64,24 @@ func NewStyles(t Theme) Styles {
 		Theme: t,
 
 		Header: lipgloss.NewStyle().
-			Bold(true).
-			Foreground(p.Foreground).
 			BorderBottom(true).
 			BorderStyle(lipgloss.NormalBorder()).
-			BorderForeground(p.Border),
+			BorderForeground(p.Border).
+			PaddingBottom(0),
 		HeaderTitle: lipgloss.NewStyle().
 			Bold(true).
 			Foreground(p.Accent),
 		HeaderStatus: lipgloss.NewStyle().
+			Bold(true).
 			Foreground(p.Foreground),
 		HeaderMuted: lipgloss.NewStyle().
 			Foreground(p.Muted),
 
 		TabActive: lipgloss.NewStyle().
 			Bold(true).
-			Foreground(p.SelectedFg).
-			Background(p.SelectedBg).
-			Padding(0, 1),
+			Foreground(p.Accent),
 		TabInactive: lipgloss.NewStyle().
-			Foreground(p.Muted).
-			Padding(0, 1),
+			Foreground(p.Muted),
 
 		HelpKey: lipgloss.NewStyle().
 			Bold(true).
@@ -92,9 +91,10 @@ func NewStyles(t Theme) Styles {
 
 		Title: lipgloss.NewStyle().
 			Bold(true).
-			Foreground(p.Foreground),
+			Foreground(p.Accent),
 		Subtitle: lipgloss.NewStyle().
-			Foreground(p.Muted),
+			Bold(true).
+			Foreground(p.Highlight),
 		Body: lipgloss.NewStyle().
 			Foreground(p.Foreground),
 		Muted: lipgloss.NewStyle().
@@ -102,52 +102,56 @@ func NewStyles(t Theme) Styles {
 
 		Success: lipgloss.NewStyle().Foreground(p.Success),
 		Warning: lipgloss.NewStyle().Foreground(p.Warning),
-		Error:   lipgloss.NewStyle().Foreground(p.Error),
+		Error:   lipgloss.NewStyle().Bold(true).Foreground(p.Error),
 		Info:    lipgloss.NewStyle().Foreground(p.Info),
 
 		Selected: lipgloss.NewStyle().
-			Foreground(p.SelectedFg).
-			Background(p.SelectedBg),
+			Bold(true).
+			Foreground(p.Foreground),
 		Cursor: lipgloss.NewStyle().
+			Bold(true).
+			Foreground(p.Accent),
+		Marker: lipgloss.NewStyle().
 			Bold(true).
 			Foreground(p.Accent),
 		ListItem: lipgloss.NewStyle().
 			Foreground(p.Foreground),
 		ListHeader: lipgloss.NewStyle().
 			Bold(true).
-			Foreground(p.Muted),
+			Foreground(p.Highlight).
+			Underline(true),
 
 		ModalBox: lipgloss.NewStyle().
 			Border(lipgloss.RoundedBorder()).
-			BorderForeground(p.Border).
+			BorderForeground(p.Accent).
 			Padding(1, 2),
 		ModalTitle: lipgloss.NewStyle().
 			Bold(true).
-			Foreground(p.Foreground),
+			Foreground(p.Accent),
 		ModalButton: lipgloss.NewStyle().
 			Foreground(p.Muted).
-			Padding(0, 2),
+			Padding(0, 1),
 		ModalButtonActive: lipgloss.NewStyle().
 			Bold(true).
 			Foreground(p.SelectedFg).
 			Background(p.SelectedBg).
-			Padding(0, 2),
+			Padding(0, 1),
 
 		ProgressBar: lipgloss.NewStyle().
-			Foreground(p.Muted),
+			Foreground(p.Border),
 		ProgressFill: lipgloss.NewStyle().
 			Foreground(p.Accent),
 
 		Input: lipgloss.NewStyle().
 			Foreground(p.Foreground),
 		InputFocused: lipgloss.NewStyle().
-			Foreground(p.Foreground).
+			Foreground(p.Accent).
 			Bold(true),
 		InputError: lipgloss.NewStyle().
 			Foreground(p.Error),
 		FieldLabel: lipgloss.NewStyle().
 			Bold(true).
-			Foreground(p.Foreground),
+			Foreground(p.Info),
 		FieldError: lipgloss.NewStyle().
 			Foreground(p.Error),
 
@@ -166,5 +170,59 @@ func NewStyles(t Theme) Styles {
 			Foreground(p.Warning),
 		Border: lipgloss.NewStyle().
 			Foreground(p.Border),
+		Divider: lipgloss.NewStyle().
+			Foreground(p.Border),
 	}
+}
+
+// Heading renders a screen heading with the accent bar used across the TUI.
+func Heading(s Styles, title string) string {
+	marker := "▌ "
+	if s.Theme.ASCII {
+		marker = "> "
+	}
+	return s.Cursor.Render(marker) + s.Title.Render(title)
+}
+
+// Row renders a list row with the gophertube-style accent bar on selection.
+// Selection never relies on color alone because the marker changes too.
+func Row(s Styles, selected bool, text string, width int, ascii bool) string {
+	if width <= 2 {
+		return ""
+	}
+	marker := "  "
+	if selected {
+		marker = "▌ "
+		if ascii {
+			marker = "> "
+		}
+	}
+	line := Truncate(text, width-2, ascii)
+	if selected {
+		return s.Cursor.Render(marker) + s.Selected.Render(line)
+	}
+	return "  " + s.ListItem.Render(line)
+}
+
+// DividerLine returns a muted horizontal rule of width cells.
+func DividerLine(s Styles, width int) string {
+	if width < 1 {
+		return ""
+	}
+	char := "─"
+	if s.Theme.ASCII {
+		char = "-"
+	}
+	return s.Divider.Render(repeat(char, width))
+}
+
+func repeat(s string, n int) string {
+	if n <= 0 {
+		return ""
+	}
+	out := make([]byte, 0, len(s)*n)
+	for i := 0; i < n; i++ {
+		out = append(out, s...)
+	}
+	return string(out)
 }

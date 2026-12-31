@@ -1,7 +1,8 @@
+▌ Diagnostics
 Summary: 4 pass · 1 warn · 2 fail · 1 skip
 
 System
-> [ok] Root privileges                Running as root
+▌ [ok] Root privileges                Running as root
   [ok] Backend available              native backend active
 Radio
   [ok] Radio state                    Wi-Fi is on

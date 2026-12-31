@@ -1,3 +1,4 @@
+▌ Settings
 Settings marked [net] contact external services. Disable to avoid network requests.
 
   Theme                    Auto
@@ -6,7 +7,7 @@ Settings marked [net] contact external services. Disable to avoid network reques
     Color output mode
   ASCII Mode               Auto
     Use ASCII instead of Unicode glyphs
-> Scan Interval            10
+▌ Scan Interval            10
     Auto-refresh interval in seconds (5-60)
   Auto-Repair              Ask
     Automatic remediation policy
@@ -25,6 +26,6 @@ Settings marked [net] contact external services. Disable to avoid network reques
   Log File                 (empty)
     Optional log file path (empty = disabled)
 
-Scan Interval
-  10█
+▌ Scan Interval
+▌ 10█
 

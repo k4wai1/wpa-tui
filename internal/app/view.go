@@ -13,22 +13,50 @@ func (m Model) View() string {
 	if m.Width < 60 || m.Height < 18 {
 		return fmt.Sprintf("Terminal too small (minimum 60x18)\nCurrent size: %dx%d\nResize the terminal to continue.", m.Width, m.Height)
 	}
-	var out strings.Builder
-	out.WriteString(m.renderHeader())
-	out.WriteByte('\n')
-	out.WriteString(m.renderTabs())
-	out.WriteByte('\n')
+	header := m.renderHeader()
+	headerLines := strings.Split(header, "\n")
+	// Keep one blank row above the pinned help bar. Modals get priority for
+	// vertical space and drop the footer when there is not enough room.
+	reservedFooter := 2
 	if m.Modal.Kind != ModalNone {
-		out.WriteString(m.renderModal())
+		reservedFooter = 0
+	}
+	bodyHeight := m.Height - len(headerLines) - 1 - reservedFooter
+	if bodyHeight < 3 {
+		bodyHeight = 3
+	}
+	var body string
+	if m.Modal.Kind != ModalNone {
+		body = m.renderModal()
 	} else {
-		out.WriteString(m.renderContent())
+		body = m.renderContent(bodyHeight)
 	}
-	out.WriteByte('\n')
+	lines := append([]string{}, headerLines...)
+	lines = append(lines, m.renderTabs())
+	lines = append(lines, strings.Split(body, "\n")...)
 	for _, toast := range m.Toasts {
-		fmt.Fprintf(&out, "[%s] %s\n", toast.Severity, toast.Message)
+		lines = append(lines, m.renderToast(toast))
 	}
-	out.WriteString(FormatHelp(m.viewHelp()))
-	return fitSize(out.String(), m.Width, m.Height)
+
+	footer := m.renderHelpBar()
+	if m.Modal.Kind != ModalNone && len(lines)+2 > m.Height {
+		if len(lines) > m.Height {
+			lines = lines[:m.Height]
+		}
+		return fitSize(strings.Join(lines, "\n"), m.Width, m.Height)
+	}
+	budget := m.Height - 2
+	if budget < 1 {
+		budget = 1
+	}
+	if len(lines) > budget {
+		lines = lines[:budget]
+	}
+	for len(lines) < budget {
+		lines = append(lines, "")
+	}
+	lines = append(lines, "", footer)
+	return fitSize(strings.Join(lines, "\n"), m.Width, m.Height)
 }
 
 func (m Model) renderHeader() string {
@@ -44,7 +72,28 @@ func (m Model) renderHeader() string {
 	if m.Connection.SignalKnown {
 		signal = fmt.Sprintf(" · %d dBm", m.Connection.SignalDBM)
 	}
-	return fmt.Sprintf("wpa-tui · %s · %s · Wi-Fi: %s\n[%s] %s · %s%s", m.BackendName, displayInterface(m.Interface), m.Radio, strings.ToUpper(string(m.State)), connection, ip, signal)
+	line1 := m.Styles.HeaderTitle.Render("wpa-tui") +
+		m.Styles.HeaderMuted.Render(fmt.Sprintf(" · %s · %s · Wi-Fi: %s", m.BackendName, displayInterface(m.Interface), m.Radio))
+	stateStyle := m.Styles.HeaderMuted
+	switch m.State {
+	case StateConnected:
+		stateStyle = m.Styles.Success
+	case StateConnecting, StateScanning:
+		stateStyle = m.Styles.Info
+	case StateError:
+		stateStyle = m.Styles.Error
+	case StateReadOnly:
+		stateStyle = m.Styles.Warning
+	}
+	chip := stateStyle.Render("[" + strings.ToUpper(string(m.State)) + "]")
+	line2 := chip + " " + m.Styles.HeaderStatus.Render(connection) +
+		m.Styles.HeaderMuted.Render(" · "+ip+signal)
+	headerStyle := m.Styles.Header
+	if m.Height < 24 {
+		// Small terminals trade the decorative rule for content rows.
+		headerStyle = headerStyle.BorderBottom(false)
+	}
+	return headerStyle.Width(m.Width).Render(line1 + "\n" + line2)
 }
 
 func displayInterface(iface string) string {
@@ -55,27 +104,41 @@ func displayInterface(iface string) string {
 }
 
 func (m Model) renderTabs() string {
-	var out strings.Builder
+	tabs := make([]ui.Tab, 0, SectionCount())
 	for i := 0; i < SectionCount(); i++ {
-		section := Section(i)
-		if section == m.Section {
-			fmt.Fprintf(&out, "[%d %s]", i+1, section.String())
-		} else {
-			fmt.Fprintf(&out, " %d %s ", i+1, section.String())
-		}
-		if i+1 < SectionCount() {
-			out.WriteString("  ")
-		}
+		tabs = append(tabs, ui.Tab{Key: fmt.Sprintf("%d", i+1), Label: Section(i).String()})
 	}
-	return out.String()
+	return ui.Tabs(m.Styles, tabs, int(m.Section), m.Width)
 }
 
-func (m Model) renderContent() string {
+func (m Model) renderHelpBar() string {
+	help := m.viewHelp()
+	entries := make([]ui.HelpEntry, 0, len(help))
+	for _, item := range help {
+		entries = append(entries, ui.HelpEntry{Key: item.Key, Desc: item.Description})
+	}
+	return ui.HelpBar(m.Styles, entries, m.Width)
+}
+
+func (m Model) renderToast(toast Toast) string {
+	style := m.Styles.ToastInfo
+	switch toast.Severity {
+	case ToastSuccess:
+		style = m.Styles.ToastSuccess
+	case ToastWarning:
+		style = m.Styles.ToastWarning
+	case ToastError:
+		style = m.Styles.ToastError
+	}
+	return style.Render(fmt.Sprintf("[%s] %s", toast.Severity, toast.Message))
+}
+
+func (m Model) renderContent(bodyHeight int) string {
 	if screen, ok := m.Screens[SectionNetworks].(*screens.NetworksModel); ok {
 		screen.SetRadio(m.Radio)
 		screen.SetInterfaces(screen.Interfaces, m.Interface)
 	}
-	height := m.Height - 5
+	height := bodyHeight
 	if height < ui.MinHeight {
 		// The root already rendered the small-terminal warning. Do not let a
 		// second, inner warning replace the actual screen at 60x18.
@@ -135,28 +198,29 @@ func (m Model) renderModal() string {
 			Options:     m.modalConfirmOptions(),
 			Focus:       m.Modal.Selected,
 			Width:       m.Width,
-		}.Render(m.Width)
+		}.RenderWithStyles(m.Styles, m.Width)
 	}
 	var out strings.Builder
-	fmt.Fprintf(&out, "┌ %s ─\n", m.Modal.Title)
-	out.WriteString(m.Modal.Body)
+	out.WriteString(m.Styles.Divider.Render("┌ ") + m.Styles.ModalTitle.Render(m.Modal.Title) + m.Styles.Divider.Render(" ─") + "\n")
+	out.WriteString(m.Styles.Body.Render(m.Modal.Body))
 	if m.Modal.Kind == ModalProgress {
 		if op, ok := m.Coordinator.Current(); ok && op.ID == m.Modal.OperationID {
-			fmt.Fprintf(&out, "\n%s · %.0f%% · %s", op.Stage, op.Progress*100, op.Elapsed(m.now()))
+			fmt.Fprintf(&out, "\n%s", m.Styles.Muted.Render(fmt.Sprintf("%s · %.0f%% · %s", op.Stage, op.Progress*100, op.Elapsed(m.now()))))
 		}
 	}
 	out.WriteByte('\n')
 	for i, option := range m.Modal.Options {
+		label := "[ " + option + " ]"
 		if i == m.Modal.Selected {
-			fmt.Fprintf(&out, "> [ %s ]  ", option)
+			out.WriteString(m.Styles.Cursor.Render("> "+label) + "  ")
 		} else {
-			fmt.Fprintf(&out, "  [ %s ]  ", option)
+			out.WriteString(m.Styles.Muted.Render("  "+label) + "  ")
 		}
 	}
 	if len(m.Modal.Options) > 0 {
 		out.WriteByte('\n')
 	}
-	out.WriteString("└─")
+	out.WriteString(m.Styles.Divider.Render("└─"))
 	return out.String()
 }
 
@@ -199,10 +263,7 @@ func fitSize(text string, width, height int) string {
 		lines = lines[:height]
 	}
 	for i, line := range lines {
-		runes := []rune(line)
-		if len(runes) > width {
-			lines[i] = string(runes[:max(0, width-1)]) + "…"
-		}
+		lines[i] = ui.TruncateANSI(line, width, false)
 	}
 	return strings.Join(lines, "\n")
 }

@@ -173,6 +173,7 @@ func (m *DiagnosticsModel) View(s ui.Styles, width, height int) string {
 		b.WriteString(m.renderDetail(s, width, height))
 		return b.String()
 	}
+	b.WriteString(ui.Heading(s, m.Title()) + "\n")
 
 	switch m.State {
 	case DiagLoading:
@@ -204,7 +205,11 @@ func (m *DiagnosticsModel) View(s ui.Styles, width, height int) string {
 				skip++
 			}
 		}
-		b.WriteString(s.Muted.Render(fmt.Sprintf("Summary: %d pass · %d warn · %d fail · %d skip", pass, warn, fail, skip)) + "\n\n")
+		b.WriteString(s.Muted.Render("Summary: ") +
+			s.Success.Render(fmt.Sprintf("%d pass", pass)) + s.Muted.Render(" · ") +
+			s.Warning.Render(fmt.Sprintf("%d warn", warn)) + s.Muted.Render(" · ") +
+			s.Error.Render(fmt.Sprintf("%d fail", fail)) + s.Muted.Render(" · ") +
+			s.Muted.Render(fmt.Sprintf("%d skip", skip)) + "\n\n")
 
 		// Group by layer
 		layers := make(map[string][]backend.HealthCheck)
@@ -265,12 +270,12 @@ func (m *DiagnosticsModel) renderCheckRow(s ui.Styles, c backend.HealthCheck, se
 		style = s.Muted
 	}
 
-	line := fmt.Sprintf("  %s %-30s %s", icon, ui.Truncate(c.Title, 30, t.ASCII), ui.Truncate(c.Detail, width-40, t.ASCII))
+	plain := fmt.Sprintf("%s %-30s %s", icon, ui.Truncate(c.Title, 30, t.ASCII), ui.Truncate(c.Detail, width-40, t.ASCII))
 
 	if selected {
-		return s.Selected.Render("> " + ui.Truncate(line[2:], width-2, t.ASCII))
+		return ui.Row(s, true, plain, width, t.ASCII)
 	}
-	return style.Render(ui.Truncate(line, width, t.ASCII))
+	return style.Render(ui.Truncate("  "+plain, width, t.ASCII))
 }
 
 func (m *DiagnosticsModel) renderDetail(s ui.Styles, width, height int) string {
@@ -282,7 +287,7 @@ func (m *DiagnosticsModel) renderDetail(s ui.Styles, width, height int) string {
 	var b strings.Builder
 
 	icon := t.StatusIcon(c.Status)
-	b.WriteString(s.Title.Render(fmt.Sprintf("%s %s", icon, c.Title)) + "\n")
+	b.WriteString(ui.Heading(s, fmt.Sprintf("%s %s", icon, c.Title)) + "\n")
 	b.WriteString(s.Muted.Render("Layer: "+c.Layer+" · ID: "+c.ID) + "\n\n")
 
 	b.WriteString(s.FieldLabel.Render("Status:") + " " + c.Status + "\n")

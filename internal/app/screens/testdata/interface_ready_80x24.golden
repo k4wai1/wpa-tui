@@ -1,9 +1,10 @@
+▌ Interface
 Wi-Fi Radio: [ok] on
 
 Hostname: myhost
 
 Wireless Interfaces
-> wlp2s0 (aa:bb:cc:dd:ee:ff)
+▌ wlp2s0 (aa:bb:cc:dd:ee:ff)
       Driver: iwlwifi
       Link: up
       IPv4: 192.168.1.42/24

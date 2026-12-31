@@ -26,25 +26,30 @@ Pantallas y modales superpuestos: ayuda (`?`), confirmación, credenciales, edit
 
 ## 3. Layout base
 
+Estilo inspirado en las TUI modernas tipo *gophertube* (paleta Slate/Tokyo, sin imágenes ni vistas previas gráficas): barras de acento a la izquierda, pestañas limpias, encabezados de sección con marcador y barra de ayuda fijada a la última fila. Todo sigue siendo texto y funciona con `NO_COLOR`, modo ASCII y 16 colores.
+
 ```
-┌ wpa-tui ─ native · wlp2s0 · Wi-Fi: on ───────────────────────────────┐
-│ Connected: ExampleNetwork · 192.0.2.42 · ▂▄▆█ 78%            [root] [11:42]  │
-├───────────────────────────────────────────────────────────────────────┤
-│ [1 Networks]  2 Saved  3 Interface  4 Diagnostics  5 Logs  6 Settings│
-├───────────────────────────────────────────────────────────────────────┤
-│                                                                       │
-│   (contenido de la sección activa)                                    │
-│                                                                       │
-├───────────────────────────────────────────────────────────────────────┤
-│ ↑↓ move  Enter connect  / filter  s sort  r rescan  ? help  q quit    │
-└───────────────────────────────────────────────────────────────────────┘
+  wpa-tui · native · wlp2s0 · Wi-Fi: on
+  [CONNECTED] ExampleNetwork · 192.0.2.42 · ▂▄▆█ 78%
+  ──────────────────────────────────────────────────────────────────────
+  ▌ 1 Networks    2 Saved    3 Interface    4 Diagnostics    5 Logs    6 Settings
+
+  ▌ Networks
+  Last scan: 11:42:00 · 4 networks · sort: default
+
+  Network                  Signal Security     Band       State
+  ▌ ExampleNetwork          ▁▂▄█   WPA2         2.4 GHz    connected · saved
+    Guest                    ▁▂▄_   Open         2.4 GHz    saved
+
+  tab next section · 1-6 sections · Enter Connect · s Sort · ? help
 ```
 
-- **Cabecera (2 líneas)**: backend, interfaz, estado de radio; estado global, SSID o `Not connected`, IPv4 y señal. El mockup superior es solo una referencia: la implementación actual de `renderHeader` no muestra reloj ni un indicador `[root]` separado; el modo solo lectura se indica en pantallas/notificaciones según el flujo.
-- **Pestañas**: sección activa resaltada además de con color (inversa/negrita/subrayado).
-- **Contenido**: ocupa el espacio restante; si no cabe, lista con scroll y contador.
-- **Barra de ayuda contextual**: teclas relevantes del foco actual; cambia con modales y pantallas.
-- **Toasts**: esquina inferior derecha o línea sobre la barra de ayuda; los errores permanecen hasta descartarlos.
+- **Cabecera**: backend, interfaz, estado de radio, estado global coloreado (`[CONNECTED]`, `[READ-ONLY]`, etc.), SSID o `Not connected`, IPv4 y señal. A partir de 80×24 incluye una línea de separación inferior; en 60×18 se omite para conservar filas de contenido. No muestra reloj ni `[root]`; el modo solo lectura se indica con el chip de estado y el banner de las pantallas.
+- **Pestañas**: la activa usa `▌ <n> <Sección>` en negrita con el color de acento; las inactivas van atenuadas. El marcador cambia aunque no haya color (en ASCII usa `>`).
+- **Contenido**: cada sección muestra un encabezado `▌ Título`; las listas usan el marcador `▌` (o `>` en ASCII) más texto en negrita para la fila seleccionada, nunca solo color. Los encabezados de tabla van subrayados y con color secundario. Los formularios marcan el campo enfocado con `▌` en la etiqueta y en la línea de entrada.
+- **Barra de ayuda contextual**: se fija a la última fila con una fila en blanco encima; teclas en color de acento y descripciones atenuadas, truncando por entradas completas.
+- **Toasts**: se apilan sobre la barra de ayuda, con estilo por severidad; los errores permanecen hasta descartarlos.
+- **Modales y confirmaciones**: caja con borde redondeado y título en color de acento; la opción segura sigue siendo la preseleccionada y se marca con `>`/estilo, conservando el texto `[ Acción ]`. En terminales de 60×18 el modal tiene prioridad y la barra de ayuda se omite si no cabe.
 
 ### 3.1 Estados globales
 

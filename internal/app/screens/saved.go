@@ -268,6 +268,7 @@ func (m *SavedModel) View(s ui.Styles, width, height int) string {
 	if m.ReadOnly {
 		b.WriteString(ui.ReadOnlyBanner(s, width) + "\n")
 	}
+	b.WriteString(ui.Heading(s, m.Title()) + "\n")
 
 	switch m.State {
 	case SavedLoading:
@@ -281,7 +282,7 @@ func (m *SavedModel) View(s ui.Styles, width, height int) string {
 		b.WriteString("\n" + s.Muted.Render("Press r to retry · Open Diagnostics for details") + "\n")
 
 	case SavedEmpty:
-		b.WriteString(s.Title.Render("No saved networks") + "\n\n")
+		b.WriteString(ui.Heading(s, "No saved networks") + "\n\n")
 		b.WriteString(s.Muted.Render("Connect to a network to save it") + "\n")
 
 	case SavedReady:
@@ -352,10 +353,7 @@ func (m *SavedModel) renderProfileRow(s ui.Styles, p backend.Profile, selected b
 	line := fmt.Sprintf("%-24s %-12s %-12s %-8s %s",
 		ssid, security, autoconnect, priority, state)
 
-	if selected {
-		return s.Selected.Render("> " + ui.Truncate(line, width-2, t.ASCII))
-	}
-	return s.ListItem.Render("  " + ui.Truncate(line, width-2, t.ASCII))
+	return ui.Row(s, selected, line, width, t.ASCII)
 }
 
 func (m *SavedModel) renderActionMenu(s ui.Styles, width int) string {
@@ -363,8 +361,9 @@ func (m *SavedModel) renderActionMenu(s ui.Styles, width int) string {
 	if !ok {
 		return ""
 	}
+	t := s.Theme
 	var b strings.Builder
-	b.WriteString(s.Title.Render(fmt.Sprintf("Actions for %q", p.SSID)) + "\n\n")
+	b.WriteString(s.Subtitle.Render(fmt.Sprintf("Actions for %q", p.SSID)) + "\n\n")
 
 	actions := []string{
 		"Connect",
@@ -375,11 +374,7 @@ func (m *SavedModel) renderActionMenu(s ui.Styles, width int) string {
 		"Move down in priority",
 	}
 	for i, action := range actions {
-		if i == m.ActionIndex {
-			b.WriteString(s.Selected.Render("> "+action) + "\n")
-		} else {
-			b.WriteString(s.ListItem.Render("  "+action) + "\n")
-		}
+		b.WriteString(ui.Row(s, i == m.ActionIndex, action, width, t.ASCII) + "\n")
 	}
 	b.WriteString("\n" + s.Muted.Render("Enter select · Esc cancel") + "\n")
 	return b.String()
@@ -706,7 +701,7 @@ func (m *ProfileEditorModel) View(s ui.Styles, width, height int) string {
 
 	if m.ShowDiff {
 		var b strings.Builder
-		b.WriteString(s.Title.Render("Preview Changes") + "\n\n")
+		b.WriteString(ui.Heading(s, "Preview Changes") + "\n\n")
 		for _, line := range ui.Wrap(m.Diff, width-4) {
 			b.WriteString(line + "\n")
 		}

@@ -1,9 +1,6 @@
 package ui
 
-import (
-	"fmt"
-	"strings"
-)
+import "strings"
 
 // ConfirmOption is one action button in a confirmation dialog.
 type ConfirmOption struct {
@@ -76,6 +73,12 @@ func (d ConfirmDialog) Body() string {
 // Render draws the confirmation in the compact terminal style shared by the
 // root model. width bounds body wrapping; zero uses a conservative default.
 func (d ConfirmDialog) Render(width int) string {
+	plain := NewStyles(ResolveTheme(ThemeOptions{Theme: ThemeDark, Color: ColorNever}))
+	return d.RenderWithStyles(plain, width)
+}
+
+// RenderWithStyles draws the confirmation using the active styles palette.
+func (d ConfirmDialog) RenderWithStyles(s Styles, width int) string {
 	if width <= 0 {
 		width = 78
 	}
@@ -84,21 +87,26 @@ func (d ConfirmDialog) Render(width int) string {
 		bodyWidth = 20
 	}
 	var out strings.Builder
-	fmt.Fprintf(&out, "┌ %s ─\n", d.Title)
+	out.WriteString(s.Divider.Render("┌ ") + s.ModalTitle.Render(d.Title) + s.Divider.Render(" ─") + "\n")
 	for _, line := range Wrap(d.Body(), bodyWidth) {
-		out.WriteString(line)
+		out.WriteString(s.Body.Render(line))
 		out.WriteByte('\n')
 	}
 	for i, option := range d.Options {
+		label := "[ " + option.Label + " ]"
 		if i == d.Focus {
-			fmt.Fprintf(&out, "> [ %s ]  ", option.Label)
+			style := s.Cursor
+			if option.Danger {
+				style = s.Error
+			}
+			out.WriteString(style.Render("> "+label) + "  ")
 		} else {
-			fmt.Fprintf(&out, "  [ %s ]  ", option.Label)
+			out.WriteString(s.Muted.Render("  "+label) + "  ")
 		}
 	}
 	if len(d.Options) > 0 {
 		out.WriteByte('\n')
 	}
-	out.WriteString("└─")
+	out.WriteString(s.Divider.Render("└─"))
 	return out.String()
 }

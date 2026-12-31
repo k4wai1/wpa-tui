@@ -154,6 +154,74 @@ func byteIndexAtWidth(s string, width int) int {
 	return len(s)
 }
 
+// TruncateANSI truncates text to width display cells while preserving ANSI
+// escape sequences. It is used when styled lines must be cut safely.
+func TruncateANSI(s string, width int, ascii bool) string {
+	if width <= 0 {
+		return ""
+	}
+	if lipgloss.Width(s) <= width {
+		return s
+	}
+	ellipsis := "…"
+	if ascii {
+		ellipsis = "..."
+	}
+	target := width - lipgloss.Width(ellipsis)
+	if target < 0 {
+		target = 0
+	}
+	var out strings.Builder
+	w := 0
+	i := 0
+	for i < len(s) {
+		if s[i] == 0x1b {
+			start := i
+			i++
+			if i < len(s) && s[i] == '[' {
+				i++
+				for i < len(s) {
+					c := s[i]
+					i++
+					if c >= 0x40 && c <= 0x7e {
+						break
+					}
+				}
+			} else if i < len(s) && s[i] == ']' {
+				i++
+				for i < len(s) {
+					if s[i] == 0x07 {
+						i++
+						break
+					}
+					if s[i] == 0x1b && i+1 < len(s) && s[i+1] == '\\' {
+						i += 2
+						break
+					}
+					i++
+				}
+			} else if i < len(s) {
+				i++
+			}
+			out.WriteString(s[start:i])
+			continue
+		}
+		r, size := utf8.DecodeRuneInString(s[i:])
+		rw := lipgloss.Width(string(r))
+		if w+rw > target {
+			break
+		}
+		out.WriteString(s[i : i+size])
+		w += rw
+		i += size
+	}
+	out.WriteString(ellipsis)
+	if strings.ContainsRune(s, 0x1b) {
+		out.WriteString("\x1b[0m")
+	}
+	return out.String()
+}
+
 // PadRight pads s with spaces to exactly width display cells (truncating if longer).
 func PadRight(s string, width int, ascii bool) string {
 	s = Truncate(s, width, ascii)

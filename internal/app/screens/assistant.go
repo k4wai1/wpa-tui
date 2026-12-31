@@ -131,7 +131,7 @@ func (m *AssistantModel) View(s ui.Styles, width, height int) string {
 	if m.TargetSSID != "" {
 		title = fmt.Sprintf("Why can't I connect to %q?", m.TargetSSID)
 	}
-	b.WriteString(s.Title.Render(title) + "\n\n")
+	b.WriteString(ui.Heading(s, title) + "\n\n")
 
 	if m.ReadOnly {
 		b.WriteString(ui.ReadOnlyBanner(s, width) + "\n")
@@ -165,21 +165,15 @@ func (m *AssistantModel) View(s ui.Styles, width, height int) string {
 				break
 			}
 
-			marker := "  "
-			if i == m.Cursor {
-				marker = "> "
-			}
-
 			priority := fmt.Sprintf("%d.", sug.Priority)
-			header := fmt.Sprintf("%s%s %s", marker, priority, sug.Cause)
+			header := fmt.Sprintf("%s %s", priority, sug.Cause)
 			if sug.ErrorCode != "" {
 				header += " [" + sug.ErrorCode + "]"
 			}
-
 			if i == m.Cursor {
-				b.WriteString(s.Selected.Render(ui.Truncate(header, width, t.ASCII)) + "\n")
+				b.WriteString(ui.Row(s, true, header, width, t.ASCII) + "\n")
 			} else {
-				b.WriteString(s.Body.Render(ui.Truncate(header, width, t.ASCII)) + "\n")
+				b.WriteString("  " + s.Body.Render(ui.Truncate(header, width-2, t.ASCII)) + "\n")
 			}
 			lineCount++
 

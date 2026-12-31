@@ -325,6 +325,7 @@ func (m *SettingsModel) View(s ui.Styles, width, height int) string {
 	if m.ReadOnly {
 		b.WriteString(ui.ReadOnlyBanner(s, width) + "\n")
 	}
+	b.WriteString(ui.Heading(s, m.Title()) + "\n")
 
 	if m.Dirty {
 		b.WriteString(s.Warning.Render("[!] Unsaved changes") + "\n")
@@ -370,11 +371,6 @@ func (m *SettingsModel) View(s ui.Styles, width, height int) string {
 func (m *SettingsModel) renderSetting(s ui.Styles, setting Setting, selected bool, width int) string {
 	t := s.Theme
 
-	marker := "  "
-	if selected {
-		marker = "> "
-	}
-
 	// Value display
 	var valueStr string
 	switch setting.Type {
@@ -406,14 +402,8 @@ func (m *SettingsModel) renderSetting(s ui.Styles, setting Setting, selected boo
 		netMarker = " [net]"
 	}
 
-	label := fmt.Sprintf("%s%-24s %s%s", marker, ui.Truncate(setting.Label, 24, t.ASCII), valueStr, netMarker)
-
-	var line string
-	if selected {
-		line = s.Selected.Render(ui.Truncate(label, width, t.ASCII))
-	} else {
-		line = s.ListItem.Render(ui.Truncate(label, width, t.ASCII))
-	}
+	label := fmt.Sprintf("%-24s %s%s", ui.Truncate(setting.Label, 24, t.ASCII), valueStr, netMarker)
+	line := ui.Row(s, selected, label, width, t.ASCII)
 
 	// Description on next line (indented)
 	desc := "    " + s.Muted.Render(ui.Truncate(setting.Description, width-4, t.ASCII))

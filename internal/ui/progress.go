@@ -29,8 +29,8 @@ func Progress(s Styles, data ProgressData, width, height int) string {
 	t := s.Theme
 	var b strings.Builder
 
-	b.WriteString(s.Title.Render(data.Title) + "\n")
-	b.WriteString(strings.Repeat("─", min(width-2, 60)) + "\n")
+	b.WriteString(Heading(s, data.Title) + "\n")
+	b.WriteString(DividerLine(s, min(width-2, 60)) + "\n")
 
 	for i, stage := range data.Stages {
 		icon := t.StatusIcon(stage.Status)
@@ -50,12 +50,15 @@ func Progress(s Styles, data ProgressData, width, height int) string {
 
 		marker := "  "
 		if i == data.Current && stage.Status == "running" {
-			marker = "> "
+			marker = "▌ "
+			if t.ASCII {
+				marker = "> "
+			}
 		}
 
 		name := PadRight(stage.Name, 16, t.ASCII)
-		line := marker + style.Render(icon+"  "+name) + " " + stage.Message
-		b.WriteString(Truncate(line, width-2, t.ASCII) + "\n")
+		line := s.Cursor.Render(marker) + style.Render(icon+"  "+name) + " " + s.Body.Render(stage.Message)
+		b.WriteString(TruncateANSI(line, width-2, t.ASCII) + "\n")
 
 		for _, repair := range stage.Repairs {
 			repairLine := "    [repaired] " + repair
@@ -63,7 +66,7 @@ func Progress(s Styles, data ProgressData, width, height int) string {
 		}
 	}
 
-	b.WriteString(strings.Repeat("─", min(width-2, 60)) + "\n")
+	b.WriteString(DividerLine(s, min(width-2, 60)) + "\n")
 	elapsed := fmt.Sprintf("Elapsed %.1fs", data.Elapsed.Seconds())
 	if data.Cancellable {
 		elapsed += " · Esc cancel"

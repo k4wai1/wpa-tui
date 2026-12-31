@@ -148,7 +148,7 @@ func (l ListModel) Render(s Styles, width int) string {
 	var b strings.Builder
 
 	if l.Title != "" {
-		b.WriteString(s.Title.Render(l.Title) + "\n")
+		b.WriteString(Heading(s, l.Title) + "\n")
 	}
 
 	// Column headers
@@ -185,16 +185,7 @@ func (l ListModel) Render(s Styles, width int) string {
 		}
 		line := strings.Join(cells, "  ")
 
-		if i == l.Cursor {
-			cursor := "> "
-			if t.ASCII {
-				cursor = "> "
-			}
-			line = cursor + line
-			b.WriteString(s.Selected.Render(Truncate(line, width, t.ASCII)) + "\n")
-		} else {
-			b.WriteString(s.ListItem.Render(Truncate("  "+line, width, t.ASCII)) + "\n")
-		}
+		b.WriteString(Row(s, i == l.Cursor, line, width, t.ASCII) + "\n")
 	}
 
 	// Scroll indicator

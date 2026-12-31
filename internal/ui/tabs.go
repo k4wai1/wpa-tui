@@ -1,7 +1,10 @@
 package ui
 
 import (
+	"fmt"
 	"strings"
+
+	"github.com/charmbracelet/lipgloss"
 )
 
 // Tab describes a navigable section tab.
@@ -22,20 +25,43 @@ func DefaultTabs() []Tab {
 	}
 }
 
-// Tabs renders the section tab bar. The active tab is highlighted with
-// inverse video/bold in addition to color so focus never depends on color.
+// Tabs renders the section tab bar. The active tab gets the accent bar and
+// bold text, so focus never depends on color alone.
 func Tabs(s Styles, tabs []Tab, active int, width int) string {
-	var parts []string
+	var out strings.Builder
+	used := 0
 	for i, tab := range tabs {
-		label := "[" + tab.Key + " " + tab.Label + "]"
+		prefix := "  "
 		if i == active {
-			parts = append(parts, s.TabActive.Render(label))
-		} else {
-			parts = append(parts, s.TabInactive.Render(" "+tab.Key+" "+tab.Label+" "))
+			prefix = "▌ "
+			if s.Theme.ASCII {
+				prefix = "> "
+			}
+		}
+		plain := prefix + tab.Key + " " + tab.Label
+		sep := ""
+		if i > 0 {
+			sep = "  "
+		}
+		remaining := width - used - lipgloss.Width(sep)
+		if remaining <= 0 {
+			break
+		}
+		if lipgloss.Width(plain) > remaining {
+			plain = Truncate(plain, remaining, s.Theme.ASCII)
+		}
+		style := s.TabInactive
+		if i == active {
+			style = s.TabActive
+		}
+		out.WriteString(s.HelpDesc.Render(sep))
+		out.WriteString(style.Render(plain))
+		used += lipgloss.Width(sep) + lipgloss.Width(plain)
+		if used >= width {
+			break
 		}
 	}
-	line := strings.Join(parts, " ")
-	return Truncate(line, width, s.Theme.ASCII)
+	return out.String()
 }
 
 // HelpEntry describes a single keybinding shown in the help bar.
@@ -44,20 +70,63 @@ type HelpEntry struct {
 	Desc string
 }
 
-// HelpBar renders the contextual bottom help bar.
+// HelpBar renders the contextual bottom help bar with colored key/description
+// pairs, truncating at entry boundaries when the terminal is narrow.
 func HelpBar(s Styles, entries []HelpEntry, width int) string {
-	var parts []string
-	for _, e := range entries {
-		parts = append(parts, s.HelpKey.Render(e.Key)+" "+s.HelpDesc.Render(e.Desc))
+	var out strings.Builder
+	used := 0
+	for i, e := range entries {
+		sep := ""
+		if i > 0 {
+			sep = " · "
+		}
+		key := e.Key
+		desc := e.Desc
+		remaining := width - used - lipgloss.Width(sep)
+		if remaining <= 0 {
+			break
+		}
+		// Truncate inside the entry before styling so no ANSI sequence is cut.
+		if i > 0 && remaining <= 1 {
+			break
+		}
+		if lipgloss.Width(key)+1 > remaining && i > 0 {
+			break
+		}
+		budget := remaining - lipgloss.Width(key) - 1
+		if desc != "" {
+			if budget <= 0 {
+				if i == 0 {
+					key = Truncate(key, remaining, s.Theme.ASCII)
+					desc = ""
+				} else {
+					break
+				}
+			} else if lipgloss.Width(desc) > budget {
+				if budget < 2 && i > 0 {
+					break
+				}
+				desc = Truncate(desc, budget, s.Theme.ASCII)
+			}
+		}
+		part := s.HelpKey.Render(key)
+		if desc != "" {
+			part += " " + s.HelpDesc.Render(desc)
+		}
+		out.WriteString(s.HelpDesc.Render(sep))
+		out.WriteString(part)
+		used += lipgloss.Width(sep) + lipgloss.Width(key) + 1 + lipgloss.Width(desc)
+		if used >= width {
+			break
+		}
 	}
-	line := strings.Join(parts, "  ")
-	return Truncate(line, width, s.Theme.ASCII)
+	return out.String()
 }
 
 // HelpOverlay renders the full help screen toggled by '?'.
 func HelpOverlay(s Styles, global []HelpEntry, contextual []HelpEntry, width, height int) string {
 	var b strings.Builder
-	b.WriteString(s.Title.Render("Help") + "\n\n")
+	b.WriteString(Heading(s, "Help") + "\n\n")
 
 	b.WriteString(s.Subtitle.Render("Global keys") + "\n")
 	for _, e := range global {
@@ -93,3 +162,5 @@ func GlobalHelpEntries() []HelpEntry {
 		{Key: "Ctrl+C", Desc: "Cancel operation / quit"},
 	}
 }
+
+var _ = fmt.Sprintf

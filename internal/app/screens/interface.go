@@ -213,7 +213,7 @@ func (m *InterfaceModel) View(s ui.Styles, width, height int) string {
 
 	// Hostname editor
 	if m.EditingHostname {
-		b.WriteString(s.Title.Render("Edit Hostname") + "\n\n")
+		b.WriteString(ui.Heading(s, "Edit Hostname") + "\n\n")
 		b.WriteString(m.HostnameInput.Render(s, width) + "\n")
 		if m.HostnameError != "" {
 			b.WriteString(s.FieldError.Render(m.HostnameError) + "\n")
@@ -221,6 +221,8 @@ func (m *InterfaceModel) View(s ui.Styles, width, height int) string {
 		b.WriteString("\n" + s.Muted.Render("Enter apply · Esc cancel") + "\n")
 		return b.String()
 	}
+
+	b.WriteString(ui.Heading(s, m.Title()) + "\n")
 
 	// Radio state
 	b.WriteString(s.FieldLabel.Render("Wi-Fi Radio:") + " ")
@@ -258,11 +260,6 @@ func (m *InterfaceModel) renderInterface(s ui.Styles, iface backend.InterfaceDet
 	t := s.Theme
 	var b strings.Builder
 
-	marker := "  "
-	if selected {
-		marker = "> "
-	}
-
 	linkState := "down"
 	linkStyle := s.Error
 	if iface.LinkUp {
@@ -270,12 +267,8 @@ func (m *InterfaceModel) renderInterface(s ui.Styles, iface backend.InterfaceDet
 		linkStyle = s.Success
 	}
 
-	line := fmt.Sprintf("%s%s (%s)", marker, iface.Name, iface.MAC)
-	if selected {
-		b.WriteString(s.Selected.Render(ui.Truncate(line, width, t.ASCII)) + "\n")
-	} else {
-		b.WriteString(s.ListItem.Render(ui.Truncate(line, width, t.ASCII)) + "\n")
-	}
+	line := fmt.Sprintf("%s (%s)", iface.Name, iface.MAC)
+	b.WriteString(ui.Row(s, selected, line, width, t.ASCII) + "\n")
 
 	// Details (indented)
 	indent := "    "

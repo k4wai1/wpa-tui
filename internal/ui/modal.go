@@ -92,7 +92,7 @@ func (m Modal) Render(s Styles, screenW, screenH int) string {
 
 	var b strings.Builder
 	b.WriteString(s.ModalTitle.Render(m.Title) + "\n")
-	b.WriteString(strings.Repeat("─", lipglossWidth(m.Title)) + "\n\n")
+	b.WriteString(s.Divider.Render(strings.Repeat("─", lipglossWidth(m.Title))) + "\n\n")
 
 	for _, line := range Wrap(m.Body, w-6) {
 		b.WriteString(line + "\n")

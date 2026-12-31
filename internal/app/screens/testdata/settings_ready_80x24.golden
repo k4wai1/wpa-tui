@@ -1,6 +1,7 @@
+▌ Settings
 Settings marked [net] contact external services. Disable to avoid network requests.
 
-> Theme                    Auto
+▌ Theme                    Auto
     Color theme (auto detects terminal background)
   Color                    Auto
     Color output mode

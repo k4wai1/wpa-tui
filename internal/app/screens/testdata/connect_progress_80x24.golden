@@ -1,8 +1,8 @@
-Connecting to "TestNetwork"
+▌ Connecting to "TestNetwork"
 ────────────────────────────────────────────────────────────
   [ok]  Preflight        root · wlp2s0 · radio on
   [ok]  Prepare          interface up
-> [..]  Authenticate     associating…
+▌ [..]  Authenticate     associating…
   [ ]  Address          
   [ ]  Resolve/Routes   
   [ ]  Verify           

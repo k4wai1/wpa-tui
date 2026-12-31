@@ -1,9 +1,9 @@
-Connecting to "TestNetwork"
+▌ Connecting to "TestNetwork"
 ────────────────────────────────────────────────────────────
   [ok]  Preflight        root · wlp2s0 · radio on
   [ok]  Prepare          interface up
   [ok]  Authenticate     associated (WPA2-PSK)
-> [..]  Address          DHCP requesting…
+▌ [..]  Address          DHCP requesting…
   [ ]  Resolve/Routes   
   [ ]  Verify           
 ────────────────────────────────────────────────────────────

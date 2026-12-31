@@ -1,8 +1,24 @@
-wpa-tui · unavailable · No wireless interface · Wi-Fi: off
-[READ-ONLY] Not connected · —
-[1 Networks]   2 Saved    3 Interface    4 Diagnostics    5 Logs    6 Settings 
+wpa-tui · unavailable · No wireless interface · Wi-Fi: off                      
+[READ-ONLY] Not connected · —                                                   
+────────────────────────────────────────────────────────────────────────────────
+▌ 1 Networks    2 Saved    3 Interface    4 Diagnostics    5 Logs    6 Settings
 ┌ Forget network? ─
 This removes the saved profile and its credentials.
 > [ Cancel ]    [ Forget ]  
 └─
-tab/←/→ choose  ·  enter confirm  ·  esc cancel
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+tab/←/→ choose · enter confirm · esc cancel
