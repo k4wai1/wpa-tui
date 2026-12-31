@@ -61,11 +61,14 @@ func DefaultOptions() Options {
 		ProcDir:        "/proc",
 		CommandTimeout: DefaultCommandTimeout,
 		ScanTimeout:    10 * time.Second,
-		AuthTimeout:    20 * time.Second,
-		DHCPTimeout:    15 * time.Second,
-		VerifyTimeout:  5 * time.Second,
-		EffectiveUID:   os.Geteuid,
-		Now:            time.Now,
+		// Keep the supplicant wait below the pipeline's 20s default
+		// Authenticate stage budget so rejected credentials are reported as
+		// WPA-TUI-E007 instead of racing into WPA-TUI-E017.
+		AuthTimeout:   15 * time.Second,
+		DHCPTimeout:   15 * time.Second,
+		VerifyTimeout: 5 * time.Second,
+		EffectiveUID:  os.Geteuid,
+		Now:           time.Now,
 	}
 }
 

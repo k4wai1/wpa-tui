@@ -220,6 +220,7 @@ func (b *Backend) waitForAssociation(ctx context.Context, base []string, ssid st
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	lastState := "UNKNOWN"
+	handshakeSeen := false
 	for {
 		result, err := b.run(ctx, appendArgv(base, "status"), b.options.CommandTimeout)
 		if err != nil {
@@ -233,11 +234,16 @@ func (b *Backend) waitForAssociation(ctx context.Context, base []string, ssid st
 				return nil
 			}
 		case "4WAY_HANDSHAKE", "AUTHENTICATION":
-			// These states can be transient. The deadline and a subsequent
-			// DISCONNECTED state distinguish a wrong key from a slow AP.
-		case "DISCONNECTED", "INTERFACE_DISABLED":
-			if lastState == "INTERFACE_DISABLED" {
+			// These states can be transient. Remember that the supplicant
+			// reached the handshake so a following disconnect can be
+			// attributed to rejected credentials instead of a slow AP.
+			handshakeSeen = true
+		case "DISCONNECTED", "INTERFACE_DISABLED", "SCANNING":
+			if strings.EqualFold(lastState, "INTERFACE_DISABLED") {
 				return backend.NewError("E005", "Supplicant unavailable", "The supplicant interface is disabled.", "Review Diagnostics and try again.", "")
+			}
+			if handshakeSeen {
+				return backend.NewError("E007", "Authentication failed", "The network rejected the credentials or security configuration.", "Check the password and security type, then try again.", "Supplicant left the handshake with state: "+sanitizeTechnical(lastState))
 			}
 		}
 		timer := time.NewTimer(200 * time.Millisecond)

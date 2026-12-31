@@ -91,6 +91,24 @@ func TestNativeAssociationTimeoutAndCancellation(t *testing.T) {
 		err := backendUnderTest.waitForAssociation(context.Background(), []string{"wpa_cli", "-i", "wlan0"}, "Example")
 		requireErrorCode(t, err, "WPA-TUI-E007")
 	})
+	t.Run("rejected credentials fail fast after handshake", func(t *testing.T) {
+		calls := 0
+		runner := &nativeTestRunner{handler: func(nativeRunnerCall) (backend.CommandResult, error) {
+			calls++
+			if calls == 1 {
+				return nativeResult("wpa_state=4WAY_HANDSHAKE\nssid=Example\n"), nil
+			}
+			return nativeResult("wpa_state=DISCONNECTED\nssid=\n"), nil
+		}}
+		backendUnderTest, _, _, _ := newNativeTestBackend(t, runner)
+		backendUnderTest.options.AuthTimeout = 5 * time.Second
+		start := time.Now()
+		err := backendUnderTest.waitForAssociation(context.Background(), []string{"wpa_cli", "-i", "wlan0"}, "Example")
+		requireErrorCode(t, err, "WPA-TUI-E007")
+		if calls != 2 || time.Since(start) > time.Second {
+			t.Fatalf("wrong key was not rejected quickly: calls=%d elapsed=%s", calls, time.Since(start))
+		}
+	})
 	t.Run("cancellation", func(t *testing.T) {
 		runner := &nativeTestRunner{}
 		backendUnderTest, _, _, _ := newNativeTestBackend(t, runner)
