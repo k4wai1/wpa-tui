@@ -93,9 +93,9 @@ Usuario elige red / introduce SSID
 ├───────────────────┤
 │ 3. Authenticate   │   validar credenciales → escribir perfil → asociar → COMPLETED
 ├───────────────────┤
-│ 4. Address        │   dhcpcd (reintentos) o IP estática
+│ 4. Address        │   dhcpcd (libera concesión previa y renueva) o IP estática
 ├───────────────────┤
-│ 5. Resolve/Routes │   ruta por defecto, DNS efectivo
+│ 5. Resolve/Routes │   ruta por defecto y DNS efectivo (espera transitoria tras DHCP)
 ├───────────────────┤
 │ 6. Verify         │   gateway → DNS → HTTP → portal cautivo
 ├───────────────────┤

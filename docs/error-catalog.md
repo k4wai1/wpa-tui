@@ -26,7 +26,7 @@ Fuente de referencia para la UI, el orquestador de conexión, el motor de diagn�
 | `WPA-TUI-E007` | Authentication failed | Autenticación | error | Contraseña/credenciales incorrectas o incompatibilidad de seguridad | Reintroducir la contraseña; verificar tipo de seguridad |
 | `WPA-TUI-E008` | Network not found | Autenticación | warning | La red está fuera de rango o el SSID no coincide | Reintentar escaneo; comprobar SSID/oculta |
 | `WPA-TUI-E009` | DHCP timeout | Direccionamiento | error | El servidor DHCP no responde o el rango está agotado | Reintentar DHCP; revisar router; usar IP estática |
-| `WPA-TUI-E010` | No default gateway | Rutas | error | Sin ruta por defecto tras DHCP o configuración estática incorrecta | Revisar gateway/IP; reaplicar configuración |
+| `WPA-TUI-E010` | No default gateway | Rutas | error | Sin ruta por defecto tras DHCP o configuración estática incorrecta; también al cambiar de SSID si la interfaz conservaba la concesión/ruta de la red anterior o si `dhcpcd` aún no había aplicado la nueva ruta | Revisar gateway/IP; aplicar la remediación (libera y renueva `dhcpcd` y reintenta `Resolve`) |
 | `WPA-TUI-E011` | DNS failure | DNS | warning | No hay servidores DNS efectivos o no responden | Aplicar DNS del perfil/DHCP; revisar `resolv.conf` |
 | `WPA-TUI-E012` | No internet access | Verificación | warning | Conectado al router pero sin salida a internet | Revisar router/ISP; verificar en Diagnostics |
 | `WPA-TUI-E013` | Captive portal detected | Verificación | info | La red exige autenticación en página web | Abrir la URL del portal en el navegador |
@@ -52,7 +52,7 @@ La columna «Remediación declarada» resume `ErrorSpec.Remedies` en `internal/d
 | `E007` | Reintroducir credenciales (0); verificar seguridad (1) | safe / 3; safe / 1 | **Requieren contexto de conexión**; el backend nativo devuelve error si se invocan sin él |
 | `E008` | Re-escanear y reintentar (0) | safe / 2 | **Requiere SSID y solicitud original**; no está implementada como operación nativa autónoma |
 | `E009` | Renovar DHCP (0); reiniciar servicio (1); liberar y renovar (2) | safe / 2; disruptive / 1; disruptive / 1 | Implementadas mediante `ConfigureAddress`, control de servicio y `dhcpcd -k` |
-| `E010` | Reaplicar interfaz/rutas (0) | safe / 2 | Implementada mediante `reapplyAddress` y `Resolve` |
+| `E010` | Reaplicar interfaz/rutas (0) | safe / 2 | Implementada mediante `reapplyAddress` y `Resolve`: usa la interfaz activa, libera la concesión previa si existe, reejecuta `dhcpcd -n` y espera la ruta por defecto |
 | `E011` | Aplicar DNS de perfil/DHCP (0); probar DNS alternativo (1) | safe / 2; safe / 1 | (0) implementada mediante `reapplyAddress`; (1) **no implementada sin DNS alternativo del usuario** |
 | `E012` | Repetir verificación (0) | safe / 1 | Implementada mediante `Verify` |
 | `E013` | Ninguna | — | Mostrar URL y sugerir navegador; no automatiza login |
@@ -62,6 +62,10 @@ La columna «Remediación declarada» resume `ErrorSpec.Remedies` en `internal/d
 | `E017` | Reintentar etapa/comando (0) | safe / 1 | **Requiere contexto original**; no implementada como reintento nativo autónomo |
 | `E018` | Ninguna | — | Explicar limitación y edición manual |
 | `E019` | Ninguna | — | `internal/recovery` devuelve el error normalizado y conserva `pending-op.json` para revisión manual; no borra el snapshot |
+
+## Nota operativa sobre `E010` al cambiar de red
+
+Al conectar a un SSID distinto, la interfaz puede conservar todavía la IP, la ruta por defecto o el DNS de la red anterior. El backend libera esa concesión (`dhcpcd -k <iface>`, best effort) antes de reejecutar `dhcpcd -n <iface>`, aunque el bloque gestionado de `/etc/dhcpcd.conf` sea idéntico. Además, `Resolve/Routes` sondea la ruta por defecto durante un máximo de `min(2 s, DHCPTimeout)` para no reportar un `E010` transitorio mientras `dhcpcd` termina de aplicar la nueva configuración. Si el modal de remediación aparece, aplicar «Reapply interface and route configuration» repite ese ciclo sobre la interfaz activa.
 
 ## Flujo de presentación al usuario
 

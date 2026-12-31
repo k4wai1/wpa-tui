@@ -43,7 +43,7 @@ func (b *Backend) ApplyRemedy(ctx context.Context, code string, remedyIndex int)
 		if err := b.ServiceControl(ctx, "wpa_supplicant", action); err != nil {
 			return err
 		}
-		iface, err := b.firstInterface(ctx)
+		iface, err := b.activeInterface(ctx)
 		if err != nil {
 			return err
 		}
@@ -67,7 +67,7 @@ func (b *Backend) ApplyRemedy(ctx context.Context, code string, remedyIndex int)
 			if err := b.ServiceControl(ctx, "dhcpcd", backend.ServiceRestart); err != nil {
 				return err
 			}
-			iface, err := b.firstInterface(ctx)
+			iface, err := b.activeInterface(ctx)
 			if err != nil {
 				return err
 			}
@@ -79,7 +79,7 @@ func (b *Backend) ApplyRemedy(ctx context.Context, code string, remedyIndex int)
 		if err := b.reapplyAddress(ctx); err != nil {
 			return err
 		}
-		iface, err := b.firstInterface(ctx)
+		iface, err := b.activeInterface(ctx)
 		if err != nil {
 			return err
 		}
@@ -91,13 +91,13 @@ func (b *Backend) ApplyRemedy(ctx context.Context, code string, remedyIndex int)
 		if err := b.reapplyAddress(ctx); err != nil {
 			return err
 		}
-		iface, err := b.firstInterface(ctx)
+		iface, err := b.activeInterface(ctx)
 		if err != nil {
 			return err
 		}
 		return b.Resolve(ctx, iface)
 	case "E012":
-		iface, err := b.firstInterface(ctx)
+		iface, err := b.activeInterface(ctx)
 		if err != nil {
 			return err
 		}
@@ -121,6 +121,16 @@ func (b *Backend) ApplyRemedy(ctx context.Context, code string, remedyIndex int)
 
 func unsupportedRemedy(code, title, action string) error {
 	return backend.NewError(code, title, "The requested remedy cannot be completed through the available backend operations.", action, "")
+}
+
+// activeInterface prefers the interface that exposes a live supplicant
+// control socket, so remedies target the radio in use instead of an arbitrary
+// first wireless device.
+func (b *Backend) activeInterface(ctx context.Context) (string, error) {
+	if iface := b.wpaInterface(); iface != "" {
+		return iface, nil
+	}
+	return b.firstInterface(ctx)
 }
 
 func (b *Backend) firstInterface(ctx context.Context) (string, error) {
@@ -169,7 +179,7 @@ func (b *Backend) regenerateManagedProfiles(ctx context.Context) error {
 }
 
 func (b *Backend) renewDHCP(ctx context.Context) error {
-	iface, err := b.firstInterface(ctx)
+	iface, err := b.activeInterface(ctx)
 	if err != nil {
 		return err
 	}
@@ -178,7 +188,7 @@ func (b *Backend) renewDHCP(ctx context.Context) error {
 }
 
 func (b *Backend) releaseAndRenewDHCP(ctx context.Context) error {
-	iface, err := b.firstInterface(ctx)
+	iface, err := b.activeInterface(ctx)
 	if err != nil {
 		return err
 	}
@@ -195,7 +205,7 @@ func (b *Backend) releaseAndRenewDHCP(ctx context.Context) error {
 }
 
 func (b *Backend) reapplyAddress(ctx context.Context) error {
-	iface, err := b.firstInterface(ctx)
+	iface, err := b.activeInterface(ctx)
 	if err != nil {
 		return err
 	}

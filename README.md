@@ -85,6 +85,10 @@ También acepta `WPA_TUI_PREFIX`, `WPA_TUI_TAG` y `WPA_TUI_VERSION`. Tras instal
 sudo wpa-tui
 ```
 
+### Cambio de red y `WPA-TUI-E010`
+
+Al cambiar de SSID, una versión anterior podía conservar la IP, la ruta por defecto o el DNS de la red anterior si el bloque de `dhcpcd.conf` no cambiaba, y mostrar el modal de remediación `Stage: Resolve/Routes · WPA-TUI-E010` en cualquier red. Desde **v0.1.1**, `Address` libera la concesión previa (`dhcpcd -k`, best effort) y ejecuta siempre `dhcpcd -n` antes de esperar la nueva dirección; `Resolve/Routes` sondea brevemente la ruta por defecto para no fallar por una carrera transitoria. Si ves ese modal con una instalación antigua, actualiza con el comando de instalación de arriba. Detalle técnico en [docs/backends.md](docs/backends.md) y [docs/error-catalog.md](docs/error-catalog.md).
+
 ## Compilación y verificación
 
 Los comandos siguientes son la referencia de trabajo; no se afirma que pasen hasta que el coordinador valide el estado final:

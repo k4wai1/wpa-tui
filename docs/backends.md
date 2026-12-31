@@ -36,8 +36,8 @@ El backend nativo es el único implementado en v1. Existe detección de `Network
 | Desconectar | `wpa_cli disconnect` | — | Luego liberar DHCP |
 | Estado del servicio | `sv status wpa_supplicant` | `systemctl is-active` / `rc-service status` | Según init |
 | Arrancar/reiniciar servicio | `sv start/restart` | `systemctl` / `rc-service` | Esperar condición real |
-| Obtener IP (DHCP) | `dhcpcd -n <iface>` | Servicio `dhcpcd` según el caso | Reintentos con backoff en el pipeline |
-| Config IP estática | Bloque gestionado en `dhcpcd.conf` | — | Validar con `dhcpcd -T -f <tmp>`; `ConfigureAddress` aplica con `dhcpcd -n <iface>` cuando cambia la configuración o falta dirección |
+| Obtener IP (DHCP) | `dhcpcd -n <iface>` | `dhcpcd -k <iface>` previo si la interfaz ya tenía dirección | Al cambiar de red se libera la concesión anterior (best effort) antes del rebind, aunque el bloque gestionado de `dhcpcd.conf` no haya cambiado |
+| Config IP estática | Bloque gestionado en `dhcpcd.conf` | — | Validar con `dhcpcd -T -f <tmp>`; `ConfigureAddress` aplica siempre con `dhcpcd -n <iface>` y espera dirección |
 | Rutas y DNS | `ip -json route show default`, `ip -json address show`, `/etc/resolv.conf` | — | Verificar ruta por defecto, direcciones y `resolv.conf` |
 | Hostname | `hostname <n>` + `/etc/hostname` | `hostnamectl set-hostname` | Backup y persistencia |
 | Logs del sistema | **No implementados en la revisión actual** | — | La pantalla Logs consume el buffer de la aplicación; no se ha localizado integración con `vlogger`, `journalctl` o `dmesg` |
@@ -50,8 +50,8 @@ El backend nativo es el único implementado en v1. Existe detección de `Network
 | Preflight | Comprueba privilegios, backend, interfaz, radio, driver, servicio, control interface, conflictos | `Detect`, `Interfaces` (`iw dev`), `RadioState` (`rfkill list`), `ServiceStatus` y socket/control path; los conflictos se consultan como servicios, no como procesos |
 | Prepare | Desbloquea radio si procede, levanta enlace, arranca supplicant y espera control interface | `rfkill unblock wifi`, `ip link set <iface> up`, control de servicio según init y comprobación del socket en `ControlDir` |
 | Authenticate | Valida credenciales, escribe bloque de red, asocia y espera `COMPLETED` | derivación PBKDF2 interna en `profiles.go` para WPA/WPA2 (no se invoca `wpa_passphrase`), configstore sobre `wpa_supplicant.conf`, `wpa_supplicant -t`, `wpa_cli reconfigure`/`select_network`/`status` |
-| Address | Aplica DHCP o estática | `dhcpcd -n <iface>`; bloque en `dhcpcd.conf`; `ip -json address show dev <iface>` y espera de dirección |
-| Resolve/Routes | Verifica ruta por defecto y DNS | `Status` usa `ip -json route show default` y lee `ResolvConf`; no se ha localizado una llamada separada a `ip -6 route` |
+| Address | Aplica DHCP o estática; al cambiar de red renueva la concesión | `dhcpcd -k <iface>` (best effort si ya hay dirección), `dhcpcd -n <iface>` siempre; bloque en `dhcpcd.conf`; `ip -json address show dev <iface>` y espera de dirección |
+| Resolve/Routes | Verifica ruta por defecto y DNS, tolerando la aparición transitoria de la ruta tras DHCP | `Status` usa `ip -json route show default` y lee `ResolvConf`; espera hasta `min(2 s, DHCPTimeout)` a que aparezca la ruta por defecto antes de devolver `E010`; no se ha localizado una llamada separada a `ip -6 route` |
 | Verify | Gateway, DNS, HTTP, portal cautivo | tabla de vecinos `ip -json neigh` y fallback TCP a los puertos 53/80 del gateway; resolución DNS de `verify_dns_host`; petición HTTP a `verify_http_url` |
 | Done | Resultado tipado | — |
 
@@ -84,7 +84,7 @@ static domain_name_servers=198.51.100.1 203.0.113.1
 
 - Para DHCP no se escribe bloque estático; se asegura que no haya un bloque estático previo de wpa-tui para esa interfaz y que `dhcpcd` gestione la interfaz.
 - Validación con `dhcpcd -T -f <tmp>` mediante `ConfigStore.ValidateDHCPCD` antes de instalar; backup y permisos preservados. No se ha localizado un fallback automático cuando la herramienta no soporta `-T`.
-- Aplicación: `ConfigureAddress` ejecuta `dhcpcd -n <iface>` cuando cambia la configuración o falta una dirección utilizable, y espera con `ip -json address show dev <iface>`. Las remediaciones pueden reiniciar el servicio por separado; no hay una rama general de reinicio en `ConfigureAddress`.
+- Aplicación: `ConfigureAddress` ejecuta `dhcpcd -n <iface>` siempre, aunque el bloque no haya cambiado y la interfaz ya tuviera dirección; si ya había dirección, primero lanza `dhcpcd -k <iface>` (best effort) para descartar la concesión de la red anterior y evitar rutas/DNS obsoletos al cambiar de SSID. Después espera con `ip -json address show dev <iface>`. Las remediaciones pueden reiniciar el servicio por separado; no hay una rama general de reinicio en `ConfigureAddress`. Las remediaciones que necesitan una interfaz usan la del socket de control activo de `wpa_supplicant` y solo caen a la primera interfaz wireless si no existe socket.
 
 ### 4.3 `/etc/hostname`
 

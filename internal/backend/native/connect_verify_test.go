@@ -200,6 +200,44 @@ func TestNativeConfigureAddressStaticAndRollback(t *testing.T) {
 		requireNativeCall(t, runner.Calls(), "dhcpcd", "-n", "wlan0")
 	})
 
+	t.Run("switching networks renews DHCP even when config is unchanged", func(t *testing.T) {
+		runner := &nativeTestRunner{}
+		backendUnderTest, _, _, _ := newNativeTestBackend(t, runner)
+		hasAddress := true
+		oldAddress := `[{"ifname":"wlan0","addr_info":[{"family":"inet","local":"192.168.100.150","prefixlen":24}]}]`
+		newAddress := `[{"ifname":"wlan0","addr_info":[{"family":"inet","local":"192.168.1.8","prefixlen":24}]}]`
+		runner.handler = func(call nativeRunnerCall) (backend.CommandResult, error) {
+			argv := call.Argv
+			switch {
+			case equalNativeArgv(argv, []string{"ip", "-json", "address", "show", "dev", "wlan0"}):
+				if hasAddress {
+					return nativeResult(oldAddress), nil
+				}
+				return nativeResult(`[{"ifname":"wlan0","addr_info":[]}]`), nil
+			case equalNativeArgv(argv, []string{"dhcpcd", "-k", "wlan0"}):
+				hasAddress = false
+				return nativeResult("OK"), nil
+			case equalNativeArgv(argv, []string{"dhcpcd", "-n", "wlan0"}):
+				hasAddress = true
+				return nativeResult("OK"), nil
+			case equalNativeArgv(argv, []string{"ip", "-json", "address", "show"}):
+				if hasAddress {
+					return nativeResult(oldAddress), nil
+				}
+				return nativeResult(newAddress), nil
+			default:
+				return nativeResult("OK"), nil
+			}
+		}
+		profile := &backend.Profile{SSID: "Other", Security: backend.SecurityOpen, IPv4: backend.IPv4Config{Mode: backend.IPv4DHCP}, IPv6: backend.IPv6Config{Mode: backend.IPv6Auto}}
+		if err := backendUnderTest.ConfigureAddress(context.Background(), backend.ConnectRequest{Interface: "wlan0", Profile: profile}); err != nil {
+			t.Fatal(err)
+		}
+		calls := runner.Calls()
+		requireNativeCall(t, calls, "dhcpcd", "-k", "wlan0")
+		requireNativeCall(t, calls, "dhcpcd", "-n", "wlan0")
+	})
+
 	t.Run("DHCP failure restores original", func(t *testing.T) {
 		runner := &nativeTestRunner{}
 		backendUnderTest, _, _, paths := newNativeTestBackend(t, runner)
@@ -284,6 +322,36 @@ func TestNativeDisconnectAndResolve(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("waits for delayed default route", func(t *testing.T) {
+		runner := &nativeTestRunner{}
+		backendUnderTest, _, _, _ := newNativeTestBackend(t, runner)
+		backendUnderTest.options.DHCPTimeout = 500 * time.Millisecond
+		routeCalls := 0
+		runner.handler = func(call nativeRunnerCall) (backend.CommandResult, error) {
+			argv := call.Argv
+			switch {
+			case len(argv) == 6 && argv[0] == "wpa_cli" && argv[5] == "status":
+				return nativeResult("wpa_state=COMPLETED\nssid=Example\n"), nil
+			case equalNativeArgv(argv, []string{"ip", "-json", "address", "show", "dev", "wlan0"}):
+				return nativeResult(`[]`), nil
+			case equalNativeArgv(argv, []string{"ip", "-json", "route", "show", "default"}):
+				routeCalls++
+				if routeCalls < 2 {
+					return nativeResult(`[]`), nil
+				}
+				return nativeResult(`[{"dst":"default","gateway":"192.0.2.1"}]`), nil
+			default:
+				return nativeErrorResult("unexpected", 1), nil
+			}
+		}
+		if err := backendUnderTest.Resolve(context.Background(), "wlan0"); err != nil {
+			t.Fatal(err)
+		}
+		if routeCalls < 2 {
+			t.Fatalf("Resolve did not poll for the default route: calls=%d", routeCalls)
+		}
+	})
 }
 
 func TestNativeHostnameReadSetIdempotenceAndRollback(t *testing.T) {

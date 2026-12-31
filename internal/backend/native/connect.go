@@ -314,8 +314,11 @@ func (b *Backend) ConfigureAddress(ctx context.Context, request backend.ConnectR
 		if err != nil {
 			return err
 		}
-		if hasAddress && !changed {
-			return nil
+		if hasAddress {
+			// The interface may still hold a lease from the previous network.
+			// Release and deconfigure it (best effort) before rebinding so the
+			// new SSID always gets a fresh address, default route and DNS.
+			_, _ = b.run(ctx, []string{"dhcpcd", "-k", request.Interface}, b.options.CommandTimeout)
 		}
 		result, err := b.run(ctx, []string{"dhcpcd", "-n", request.Interface}, b.options.DHCPTimeout)
 		if err != nil || result.ExitCode != 0 || result.TimedOut {
@@ -398,17 +401,35 @@ func (b *Backend) waitForAddress(ctx context.Context, iface string) error {
 }
 
 func (b *Backend) Resolve(ctx context.Context, iface string) error {
-	state, err := b.Status(ctx, iface)
-	if err != nil {
-		return err
+	// dhcpcd applies the default route and DNS shortly after the lease. Poll
+	// briefly so a transient race right after binding is not reported as E010.
+	wait := 2 * time.Second
+	if b.options.DHCPTimeout > 0 && b.options.DHCPTimeout < wait {
+		wait = b.options.DHCPTimeout
 	}
-	if state.Gateway == "" {
-		return backend.NewError("E010", "No default gateway", "No default route is configured for the interface.", "Review the IP and gateway settings.", "")
+	deadline := time.NewTimer(wait)
+	defer deadline.Stop()
+	ticker := time.NewTicker(50 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		state, err := b.Status(ctx, iface)
+		if err != nil {
+			return err
+		}
+		if state.Gateway != "" {
+			if len(state.DNS) == 0 {
+				return backend.NewError("E011", "DNS failure", "No DNS servers are configured.", "Apply the profile or DHCP DNS settings.", "")
+			}
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-deadline.C:
+			return backend.NewError("E010", "No default gateway", "No default route is configured for the interface.", "Review the IP and gateway settings.", "")
+		case <-ticker.C:
+		}
 	}
-	if len(state.DNS) == 0 {
-		return backend.NewError("E011", "DNS failure", "No DNS servers are configured.", "Apply the profile or DHCP DNS settings.", "")
-	}
-	return nil
 }
 
 func (b *Backend) Disconnect(ctx context.Context, iface string) error {
