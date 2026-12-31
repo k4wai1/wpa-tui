@@ -37,7 +37,7 @@ El backend nativo es el único implementado en v1. Existe detección de `Network
 | Estado del servicio | `sv status wpa_supplicant` | `systemctl is-active` / `rc-service status` | Según init |
 | Arrancar/reiniciar servicio | `sv start/restart` | `systemctl` / `rc-service` | Esperar condición real |
 | Obtener IP (DHCP) | `dhcpcd -n <iface>` | Servicio `dhcpcd` según el caso | Reintentos con backoff en el pipeline |
-| Config IP estática | Bloque gestionado en `dhcpcd.conf` | — | Validar con `dhcpcd -t -f <tmp>`; `ConfigureAddress` aplica con `dhcpcd -n <iface>` cuando cambia la configuración o falta dirección |
+| Config IP estática | Bloque gestionado en `dhcpcd.conf` | — | Validar con `dhcpcd -T -f <tmp>`; `ConfigureAddress` aplica con `dhcpcd -n <iface>` cuando cambia la configuración o falta dirección |
 | Rutas y DNS | `ip -json route show default`, `ip -json address show`, `/etc/resolv.conf` | — | Verificar ruta por defecto, direcciones y `resolv.conf` |
 | Hostname | `hostname <n>` + `/etc/hostname` | `hostnamectl set-hostname` | Backup y persistencia |
 | Logs del sistema | **No implementados en la revisión actual** | — | La pantalla Logs consume el buffer de la aplicación; no se ha localizado integración con `vlogger`, `journalctl` o `dmesg` |
@@ -83,7 +83,7 @@ static domain_name_servers=198.51.100.1 203.0.113.1
 ```
 
 - Para DHCP no se escribe bloque estático; se asegura que no haya un bloque estático previo de wpa-tui para esa interfaz y que `dhcpcd` gestione la interfaz.
-- Validación con `dhcpcd -t -f <tmp>` mediante `ConfigStore.ValidateDHCPCD` antes de instalar; backup y permisos preservados. No se ha localizado un fallback automático cuando la herramienta no soporta `-t`.
+- Validación con `dhcpcd -T -f <tmp>` mediante `ConfigStore.ValidateDHCPCD` antes de instalar; backup y permisos preservados. No se ha localizado un fallback automático cuando la herramienta no soporta `-T`.
 - Aplicación: `ConfigureAddress` ejecuta `dhcpcd -n <iface>` cuando cambia la configuración o falta una dirección utilizable, y espera con `ip -json address show dev <iface>`. Las remediaciones pueden reiniciar el servicio por separado; no hay una rama general de reinicio en `ConfigureAddress`.
 
 ### 4.3 `/etc/hostname`

@@ -65,7 +65,7 @@ func TestNativeSnapshotPendingRestoreAndValidationRollback(t *testing.T) {
 			switch {
 			case equalNativeArgv(argv, []string{"iw", "dev"}):
 				return nativeResult(""), nil
-			case len(argv) > 0 && argv[0] == "dhcpcd" && len(argv) > 1 && argv[1] == "-t":
+			case len(argv) > 0 && argv[0] == "dhcpcd" && len(argv) > 1 && argv[1] == "-T":
 				return nativeErrorResult("invalid DHCP configuration", 1), nil
 			default:
 				return nativeResult("OK"), nil

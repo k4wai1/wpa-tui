@@ -278,7 +278,7 @@ func (s *ConfigStore) ValidateWPA(ctx context.Context, path string) error {
 }
 
 func (s *ConfigStore) ValidateDHCPCD(ctx context.Context, path string) error {
-	return s.validateTool(ctx, "dhcpcd", []string{"dhcpcd", "-t", "-f", path})
+	return s.validateTool(ctx, "dhcpcd", []string{"dhcpcd", "-T", "-f", path})
 }
 
 func (s *ConfigStore) validateTool(ctx context.Context, name string, argv []string) error {

@@ -123,7 +123,7 @@ Cada etapa emite eventos de progreso al coordinador de operaciones, que los conv
 | --- | --- | --- | --- |
 | `$XDG_CONFIG_HOME/wpa-tui/config.toml` | Preferencias de usuario | `0644`/`0600` | Sin secretos |
 | `/etc/wpa_supplicant/wpa_supplicant*.conf` | Configuración Wi-Fi (bloques gestionados) | `0600` root | Backup antes de escribir; validación con `wpa_supplicant -t` |
-| `/etc/dhcpcd.conf` | Configuración IP por interfaz (bloque gestionado) | `0644` root | No tocar el resto; validar con `dhcpcd -t` |
+| `/etc/dhcpcd.conf` | Configuración IP por interfaz (bloque gestionado) | `0644` root | No tocar el resto; validar con `dhcpcd -T` |
 | `/etc/hostname` | Hostname del sistema | `0644` root | Backup y restauración |
 | `/var/lib/wpa-tui/networks.json` | Metadatos de perfiles (prioridad, autoconnect, última conexión) | `0600` root | Estado mutable |
 | `/var/lib/wpa-tui/backups/<parent>-<base>/<timestamp>` | Copias de seguridad | `0600` root | Ruta formada por `ConfigStore.backupRoot`; retención de las últimas 5 |

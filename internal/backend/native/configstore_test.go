@@ -161,7 +161,7 @@ func TestConfigStoreToolValidationArgvTimeoutAndSecretRedaction(t *testing.T) {
 
 	t.Run("dhcpcd failure is normalized and redacted", func(t *testing.T) {
 		runner := &nativeTestRunner{handler: func(call nativeRunnerCall) (backend.CommandResult, error) {
-			if !equalNativeArgv(call.Argv, []string{"dhcpcd", "-t", "-f", "/tmp/config"}) {
+			if !equalNativeArgv(call.Argv, []string{"dhcpcd", "-T", "-f", "/tmp/config"}) {
 				t.Errorf("argv = %q", call.Argv)
 			}
 			return nativeErrorResult("\x1b[31m password="+secret, 2), nil
