@@ -428,3 +428,51 @@ func TestExportDiagnosticsReportsPendingWithoutMutating(t *testing.T) {
 		t.Fatalf("export removed the manifest: exists=%v err=%v", exists, err)
 	}
 }
+
+func TestMain(m *testing.M) {
+	// Tests exercise the root TUI path; individual tests override this when
+	// they need to simulate a non-root invocation.
+	effectiveUID = func() int { return 0 }
+	os.Exit(m.Run())
+}
+
+func TestNonRootRefusesToStartTUI(t *testing.T) {
+	original := effectiveUID
+	effectiveUID = func() int { return 1000 }
+	defer func() { effectiveUID = original }()
+
+	factory := func(config.Config) (backend.Backend, error) { return &stubBackend{}, nil }
+	tui := func(backend.Backend, config.Config, *logging.Logger, string, startupRecovery) error {
+		t.Fatal("TUI must not start without root")
+		return nil
+	}
+	var stderr strings.Builder
+	code := runWithDeps(nil, map[string]string{"HOME": t.TempDir()}, io.Discard, &stderr, factory, tui)
+	if code != exitPermission {
+		t.Fatalf("exit code = %d, want %d", code, exitPermission)
+	}
+	if !strings.Contains(stderr.String(), "requires root privileges") || !strings.Contains(stderr.String(), "sudo wpa-tui") {
+		t.Fatalf("stderr = %q", stderr.String())
+	}
+}
+
+func TestNonRootDiagnosticsExportStillWorks(t *testing.T) {
+	original := effectiveUID
+	effectiveUID = func() int { return 1000 }
+	defer func() { effectiveUID = original }()
+
+	path := filepath.Join(t.TempDir(), "report.txt")
+	var stdout, stderr strings.Builder
+	factory := func(config.Config) (backend.Backend, error) { return &stubBackend{}, nil }
+	tui := func(backend.Backend, config.Config, *logging.Logger, string, startupRecovery) error {
+		t.Fatal("TUI must not start with --export-diagnostics")
+		return nil
+	}
+	code := runWithDeps([]string{"--export-diagnostics", path}, map[string]string{"HOME": t.TempDir()}, &stdout, &stderr, factory, tui)
+	if code != exitOK {
+		t.Fatalf("exit code = %d stderr=%q", code, stderr.String())
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Fatalf("report missing: %v", err)
+	}
+}

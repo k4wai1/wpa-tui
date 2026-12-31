@@ -44,7 +44,7 @@ Estilo inspirado en las TUI modernas tipo *gophertube* (paleta Slate/Tokyo, sin 
   tab next section · 1-6 sections · Enter Connect · s Sort · ? help
 ```
 
-- **Cabecera**: backend, interfaz, estado de radio, estado global coloreado (`[CONNECTED]`, `[READ-ONLY]`, etc.), SSID o `Not connected`, IPv4 y señal. A partir de 80×24 incluye una línea de separación inferior; en 60×18 se omite para conservar filas de contenido. No muestra reloj ni `[root]`; el modo solo lectura se indica con el chip de estado y el banner de las pantallas.
+- **Cabecera**: backend, interfaz, estado de radio, estado global coloreado (`[CONNECTED]`, `[READ-ONLY]`, etc.), SSID o `Not connected`, IPv4 y señal. A partir de 80×24 incluye una línea de separación inferior; en 60×18 se omite para conservar filas de contenido. No muestra reloj ni `[root]`; el modo solo lectura es un estado interno (la CLI rechaza el arranque sin root).
 - **Pestañas**: la activa usa `▌ <n> <Sección>` en negrita con el color de acento; las inactivas van atenuadas. El marcador cambia aunque no haya color (en ASCII usa `>`).
 - **Contenido**: cada sección muestra un encabezado `▌ Título`; las listas usan el marcador `▌` (o `>` en ASCII) más texto en negrita para la fila seleccionada, nunca solo color. Los encabezados de tabla van subrayados y con color secundario. Los formularios marcan el campo enfocado con `▌` en la etiqueta y en la línea de entrada.
 - **Barra de ayuda contextual**: se fija a la última fila con una fila en blanco encima; teclas en color de acento y descripciones atenuadas, truncando por entradas completas.
@@ -62,7 +62,7 @@ Estilo inspirado en las TUI modernas tipo *gophertube* (paleta Slate/Tokyo, sin 
 | `disconnected` | `Not connected` | Acciones de conexión disponibles |
 | `no-internet` / `no-dns` / `no-gateway` | Aviso junto a `Connected` | Enlace a Diagnostics |
 | `captive-portal` | `Captive portal` | Aviso con URL del portal |
-| `read-only` | Banner `Read-only mode — run with sudo to make changes` en las pantallas que lo renderizan; no es un banner separado de `renderHeader` | Mutaciones deshabilitadas con explicación |
+| `read-only` | Solo interno (tests/backends inyectados): banner `Read-only mode — run with sudo to make changes`. La CLI rechaza el arranque sin root con mensaje en `stderr` y código `4` | Sin root la TUI no arranca |
 
 ## 4. Keybindings
 
@@ -144,7 +144,7 @@ Estilo inspirado en las TUI modernas tipo *gophertube* (paleta Slate/Tokyo, sin 
 | `Advanced settings` | IPv4/IPv6/DNS/rutas/MTU/MAC en el flujo de conexión |
 | `Stage` | Etapa del pipeline de conexión |
 | `Auto-repair` | Remediación automática de un fallo conocido |
-| `Read-only mode` | Ejecución sin root; solo lectura y diagnóstico |
+| `Read-only mode` | Estado interno sin root en tests; en la CLI sin root se rechaza el arranque |
 | `Captive portal` | Red que requiere autenticación en una página web |
 
 ## 6. Tono y estilo de los mensajes

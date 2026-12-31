@@ -40,7 +40,7 @@ Proveer una capa de orquestación segura, idempotente, observable y testeable qu
 - **FR-003**: Existe un tipo `Capabilities` que declara soporte para: escaneo, WPA3-SAE, Enterprise, IPv4 estática, IPv6, hostname, control de radio, control de servicios, backup/restore, portal cautivo. La UI deshabilita u oculta acciones no soportadas y explica por qué.
 - **FR-004**: El backend nativo usa las herramientas del sistema por ruta resuelta en `PATH` (o rutas absolutas conocidas) y falla con error accionable si falta una herramienta requerida para la operación solicitada; nunca asume que existe.
 - **FR-005**: Toda ejecución de comandos se hace con `argv` explícito (sin shell), entorno controlado (`LC_ALL=C`, `LANG=C`), timeout por comando, captura separada de stdout/stderr, código de salida y cancelación por contexto que termina el grupo de procesos.
-- **FR-006**: El modelo de privilegios exige UID efectivo 0 para cualquier operación de mutación. Sin root, la aplicación arranca en modo solo lectura, muestra banner y sugerencia `Run with sudo to make changes`; no invoca `sudo`, `pkexec`, `doas` ni polkit.
+- **FR-006**: El modelo de privilegios exige UID efectivo 0. Sin root, `wpa-tui` no arranca la TUI ni el backend interactivo: muestra en `stderr` `wpa-tui requires root privileges to run. Start it with: sudo wpa-tui` y sale con código `4`; no invoca `sudo`, `pkexec`, `doas` ni polkit. La única ruta sin root es la exportación de diagnóstico de solo lectura (`--export-diagnostics`), y `--help`/`--version`.
 - **FR-007**: Existe un bloqueo exclusivo para operaciones mutantes (archivo de lock en `/run/wpa-tui/lock`, con PID y detección de locks obsoletos) y serialización en proceso; las operaciones de lectura pueden ejecutarse en paralelo si no interfieren.
 - **FR-008**: La detección de init system se hace por presencia de directorios/estructura (`/run/runit` o servicio `sv` para runit; `/run/systemd/system` para systemd; `/run/openrc` para OpenRC). El control de servicios expone `Status`, `Start`, `Stop`, `Restart` y `WaitReady` con la misma semántica en los tres.
 - **FR-009**: En runit se usa `sv status/start/stop/restart` sobre `/var/service/<servicio>`; en systemd `systemctl is-active/start/stop/restart`; en OpenRC `rc-service <servicio> status/start/stop/restart`. `WaitReady` comprueba la condición real (p. ej. socket de control de `wpa_supplicant` o lease de `dhcpcd`), no solo el estado del servicio.
@@ -81,7 +81,7 @@ Proveer una capa de orquestación segura, idempotente, observable y testeable qu
 - [ ] Escritura atómica + backup + validación + rollback probados con archivos temporales y fixtures.
 - [ ] Detección de init y de control interface cubierta con fixtures/entorno simulado.
 - [ ] Lock exclusivo impide operaciones mutantes concurrentes y detecta locks obsoletos.
-- [ ] Modo solo lectura no ejecuta mutaciones (test).
+- [ ] Sin root se rechaza el arranque (código `4`) y `--export-diagnostics` funciona en solo lectura (test).
 - [ ] Redacción de secretos verificada en logs y errores.
 - [ ] QA manual en Void/runit con `wpa_supplicant` y `dhcpcd` reales.
 

@@ -28,8 +28,8 @@ Proporcionar el shell interactivo de wpa-tui en Go con una experiencia consisten
   - Dado que voy a desconectar, olvidar una red o desactivar la radio, cuando pulso la tecla de acción, entonces aparece un diálogo modal con Cancel preseleccionado y Enter no ejecuta la acción hasta elegirla explícitamente.
 - **US-05** — Como usuario, quiero ver el progreso de operaciones largas y poder cancelarlas.
   - Dado un escaneo o una conexión en curso, cuando miro la pantalla, entonces veo la etapa actual, un indicador de actividad, el tiempo transcurrido y que `Esc`/`Ctrl+C` cancela; la interfaz sigue respondiendo.
-- **US-06** — Como usuario sin root, quiero poder abrir la aplicación y ver el estado aunque no pueda modificar nada.
-  - Dado que ejecuto `wpa-tui` sin privilegios, cuando arranca, entonces muestra un aviso de modo solo lectura y las acciones de mutación aparecen deshabilitadas con la explicación `Run with sudo to make changes`.
+- **US-06** — Como usuario sin root, quiero un mensaje claro que me indique que la aplicación requiere privilegios, sin arrancar ni modificar nada.
+  - Dado que ejecuto `wpa-tui` sin privilegios, cuando arranca, entonces se rechaza el arranque con el mensaje `wpa-tui requires root privileges to run. Start it with: sudo wpa-tui`, código de salida `4`, y no se inicia la TUI ni se ejecuta ninguna mutación.
 - **US-07** — Como usuario con terminal reducida o sin colores, quiero que la interfaz siga siendo legible.
   - Dado `NO_COLOR=1` o `--no-color`, cuando navego, entonces la interfaz no usa color y el estado se distingue por texto/iconos; dado un terminal de 60×18, la interfaz no se rompe.
 - **US-08** — Como usuario, quiero que un error me diga qué pasó, por qué y qué hacer.
@@ -48,13 +48,14 @@ Proporcionar el shell interactivo de wpa-tui en Go con una experiencia consisten
 - **FR-009**: La interfaz se adapta a terminales desde 80×24 y degrada hasta 60×18 sin romper bordes ni ocultar la acción principal; en tamaños menores muestra un aviso de tamaño mínimo.
 - **FR-010**: Temas `auto`, `dark` y `light`; se respetan `NO_COLOR` y `--no-color`; existe modo ASCII (`--ascii` o configuración) que sustituye glifos Unicode por equivalentes ASCII.
 - **FR-011**: La información nunca depende solo del color: los estados usan etiquetas/iconos además del color, y el foco es siempre visible en todos los controles.
-- **FR-012**: Existe una máquina de estados global (`idle`, `scanning`, `connecting`, `connected`, `disconnected`, `error`, `read-only`) reflejada en la cabecera; las operaciones mutantes se serializan (como máximo una en curso) y las acciones en conflicto se deshabilitan o encolan según la spec.
+- **FR-012**: Existe una máquina de estados global (`idle`, `scanning`, `connecting`, `connected`, `disconnected`, `error`, `read-only`) reflejada en la cabecera; las operaciones mutantes se serializan (como máximo una en curso) y las acciones en conflicto se deshabilitan o encolan según la spec. El estado `read-only` solo puede darse en el modelo interno (por ejemplo con un backend inyectado en tests); la CLI no arranca la TUI sin UID efectivo 0 (FR-019).
 - **FR-013**: La pantalla **Logs** muestra el buffer en memoria de eventos de la aplicación (máximo 500 entradas) con nivel, hora y mensaje; permite filtrar por nivel y limpiar la vista.
 - **FR-014**: Todo el texto de la interfaz está en inglés y usa la terminología del glosario de `docs/ux-guide.md`.
 - **FR-015**: Cada pantalla define y muestra estados de carga, vacío y error con una acción sugerida (por ejemplo `Press r to rescan`).
 - **FR-016**: El arranque y cada cambio de estado importante actualizan la cabecera y los datos visibles sin reiniciar la aplicación.
 - **FR-017**: El layout incluye una barra de ayuda contextual en la parte inferior con las teclas relevantes de la pantalla o del diálogo activo.
-- **FR-018**: En modo solo lectura se muestra un banner persistente y las teclas de mutación responden con una notificación informativa, sin ejecutar nada.
+- **FR-018**: En modo solo lectura se muestra un banner persistente y las teclas de mutación responden con una notificación informativa, sin ejecutar nada. La CLI rechaza el arranque sin root antes de construir el backend o la TUI (ver FR-019 y spec 005 FR-006).
+- **FR-019**: Sin UID efectivo 0, `wpa-tui` no inicia la TUI ni el backend interactivo: escribe en `stderr` `wpa-tui requires root privileges to run. Start it with: sudo wpa-tui` y sale con código `4`. `--help`, `--version` y `--export-diagnostics` (solo lectura) siguen disponibles sin root; `--no-tui` también exige root. No se invoca `sudo`, `pkexec`, `doas` ni polkit.
 - **FR-019**: Los diálogos modales capturan el foco y las teclas; `Esc` los cierra sin efecto salvo en diálogos de progreso, donde equivale a cancelar.
 - **FR-020**: La aplicación se niega a ejecutarse si no hay ningún backend disponible y muestra un error accionable; si hay backend pero no interfaz inalámbrica, arranca mostrando el estado `No wireless interface`.
 
@@ -85,7 +86,7 @@ Proporcionar el shell interactivo de wpa-tui en Go con una experiencia consisten
 - [ ] Una operación simulada de 10 s mantiene la UI respondiendo, muestra progreso y se cancela con `Esc` sin corromper estado.
 - [ ] `NO_COLOR=1`, `--no-color` y `--ascii` producen salida legible sin depender del color.
 - [ ] La interfaz funciona a 80×24, 60×18 y 120×40; por debajo de 60×18 muestra aviso.
-- [ ] Sin root se muestra el modo solo lectura y no se ejecuta ninguna mutación.
+- [ ] Sin root se rechaza el arranque con mensaje en `stderr` y código `4`, sin iniciar TUI ni backend interactivo; `--export-diagnostics` sigue funcionando.
 - [ ] QA manual anotado (terminal, tamaño, `TERM`, resultado).
 
 ## Preguntas abiertas y decisiones

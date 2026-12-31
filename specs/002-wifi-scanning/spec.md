@@ -30,7 +30,7 @@ Descubrir y presentar las redes Wi-Fi disponibles de forma precisa, comprensible
   - Dado que la radio está bloqueada por software, cuando entro en Networks, entonces veo un banner que explica el bloqueo y ofrece la acción para desbloquearla (con confirmación); si está bloqueada por hardware, explica que debe activarse físicamente.
 - **US-06** — Como usuario con varias interfaces Wi-Fi, quiero elegir cuál escanear.
   - Dado que hay más de una interfaz inalámbrica, cuando pulso la tecla de interfaz, entonces puedo cambiar la interfaz activa y la lista se actualiza para ella.
-- **US-07** — Como usuario sin root, quiero entender por qué el escaneo puede no funcionar.
+- **US-07** — Como usuario sin root, quiero un mensaje claro de que la aplicación requiere privilegios.
   - Dado que ejecuto sin privilegios y el escaneo falla por permisos, cuando se intenta, entonces veo una explicación clara y no un error crudo.
 - **US-08** — Como usuario, quiero filtrar la lista cuando hay muchas redes.
   - Dado una lista larga, cuando pulso `/` y escribo, entonces la lista se filtra por SSID y puedo limpiar el filtro con `Esc`.
@@ -63,7 +63,7 @@ Descubrir y presentar las redes Wi-Fi disponibles de forma precisa, comprensible
 - **NFR-004**: La memoria de la lista está acotada (máximo 200 redes tras agrupar); redes adicionales se descartan con un aviso.
 - **NFR-005**: La señal se muestra con un mapeo documentado y estable dBm → porcentaje/barras; nunca se inventan valores si el dato falta.
 - **NFR-006**: El escaneo no cambia el estado de la conexión activa ni interrumpe una conexión en curso.
-- **NFR-007**: En modo solo lectura, el escaneo funciona si el sistema lo permite; si no, se explica y no se ofrecen acciones de mutación.
+- **NFR-007**: Sin root la TUI no arranca (spec 001 FR-019); el escaneo requiere root o `CAP_NET_ADMIN` y no se ofrece como modo de solo lectura desde la CLI. El estado interno `read-only` de las pantallas sigue cubierto por tests.
 
 ## Fuera de alcance
 

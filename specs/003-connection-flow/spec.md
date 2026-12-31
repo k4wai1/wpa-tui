@@ -67,7 +67,7 @@ Conectar (y desconectar) de forma fiable y comprensible a cualquier red Wi-Fi so
 - **FR-022**: Solo puede haber una operación de conexión/desconexión en curso; las acciones en conflicto se deshabilitan mientras dura.
 - **FR-023**: Todos los mensajes de error del flujo usan el catálogo `WPA-TUI-Exxx` con causa y acción sugerida; el detalle técnico solo se muestra con `--debug` o en Diagnostics.
 - **FR-024**: El resultado final de la conexión (etapas, tiempos, reparaciones, verificación) queda disponible en la pantalla Logs y en Diagnostics para su consulta posterior.
-- **FR-025**: Si el usuario no tiene privilegios, el flujo de conexión no se inicia y se muestra la explicación de modo solo lectura.
+- **FR-025**: Si el usuario no tiene privilegios, la CLI rechaza el arranque antes de iniciar la TUI con `wpa-tui requires root privileges to run. Start it with: sudo wpa-tui` y código `4` (spec 001 FR-019); el flujo de conexión no se inicia y no se ejecuta ninguna mutación. El bloqueo interno de `startConnect` en modo solo lectura se conserva para tests y backends inyectados.
 
 ## Requisitos no funcionales
 

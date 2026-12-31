@@ -54,7 +54,7 @@ Ofrecer paridad funcional con `nmtui` en gestión de conexiones Wi-Fi, configura
 - **FR-013**: Si hay varias interfaces, Interface permite seleccionar la interfaz activa de la aplicación (la misma que usa la cabecera y Networks).
 - **FR-014**: El editor muestra una vista previa de los cambios de configuración (diff legible) antes de aplicar cuando la operación modifica archivos del sistema, salvo que el usuario desactive la confirmación de vista previa en ajustes.
 - **FR-015**: Todas las mutaciones comprueban primero el estado actual (idempotencia): aplicar un valor ya vigente no reescribe ni reinicia nada.
-- **FR-016**: En modo solo lectura todas las pantallas son consultables y las acciones de mutación están deshabilitadas con explicación.
+- **FR-016**: Sin root la TUI no arranca (spec 001 FR-019). El estado interno de solo lectura mantiene las pantallas consultables y deshabilita las acciones de mutación con explicación para tests y backends inyectados.
 - **FR-017**: Tras aplicar cambios que lo requieran se recarga o reinicia el servicio correspondiente y se verifica que la configuración sigue siendo válida; si el servicio no arranca, se restaura el backup y se notifica el error.
 - **FR-018**: La pantalla Saved muestra estados vacío (`No saved networks`), de carga y de error con acciones sugeridas.
 

@@ -114,7 +114,7 @@ Servicios relevantes: `wpa_supplicant` y `dhcpcd`. Si el sistema usa configuraci
 
 ## 6. Privilegios y seguridad
 
-- Cualquier mutación requiere UID efectivo 0; sin root la app arranca en modo solo lectura.
+- Cualquier mutación requiere UID efectivo 0; sin root la CLI rechaza el arranque de la TUI con mensaje y código `4` (solo `--export-diagnostics`, `--help` y `--version` funcionan sin root).
 - Nunca se invoca un shell: todos los comandos usan `argv` explícito, `LC_ALL=C`, timeout y cancelación por grupo de procesos.
 - Las credenciales se escriben en la configuración gestionada con permisos `0600`; el runner también admite entrada por stdin para herramientas compatibles. No se invoca `wpa_passphrase` en el flujo actual y no se pasan secretos por `argv`.
 - Los archivos con secretos se escriben con `0600`; los backups también.

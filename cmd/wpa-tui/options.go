@@ -97,6 +97,6 @@ Tab next section, / filter, r refresh, ? help, q quit.
 
 Privacy: no telemetry or analytics. Optional verification contacts only the
 configured gateway, DNS host and HTTP URL. Disable it with verify_internet=false.
-Mutations require root. Run with sudo to make changes; wpa-tui never escalates.
+wpa-tui requires root privileges to run; start it with sudo. It never escalates.
 `
 }

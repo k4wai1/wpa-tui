@@ -84,6 +84,9 @@ func terminalWriter(w io.Writer) bool {
 	return ok && terminalFile(f)
 }
 
+// effectiveUID returns the real effective UID; tests may override it.
+var effectiveUID = os.Geteuid
+
 func runWithDeps(args []string, env map[string]string, stdout, stderr io.Writer, factory backendFactory, startTUI tuiRunner) (code int) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
@@ -157,6 +160,13 @@ func runWithDeps(args []string, env map[string]string, stdout, stderr io.Writer,
 	// Non-interactive paths never offer, apply or clean up recovery state.
 	if opts.NoTUI || opts.ExportPath != "" {
 		reportPendingNonInteractive(env, stderr)
+	}
+
+	// wpa-tui never escalates privileges: without root it refuses to start,
+	// except for read-only diagnostics export which needs no mutation.
+	if opts.ExportPath == "" && effectiveUID() != 0 {
+		fmt.Fprintln(stderr, "wpa-tui requires root privileges to run. Start it with: sudo wpa-tui")
+		return exitPermission
 	}
 	if opts.NoTUI && opts.ExportPath == "" {
 		return exitOK

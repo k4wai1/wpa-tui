@@ -71,7 +71,7 @@ GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -o /tmp/opencode/wpa-tu
 GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -o /tmp/opencode/wpa-tui-arm64 ./cmd/wpa-tui
 ```
 
-Las mutaciones reales requieren root. No se debe probar el binario contra la red, el hostname, la configuración o los servicios del sistema anfitrión; usar una máquina virtual o host aislado.
+`wpa-tui` requiere root para arrancar la TUI; sin privilegios sale con código `4` y el mensaje `wpa-tui requires root privileges to run. Start it with: sudo wpa-tui` (solo `--help`, `--version` y `--export-diagnostics` funcionan sin root). No se debe probar el binario contra la red, el hostname, la configuración o los servicios del sistema anfitrión; usar una máquina virtual o host aislado.
 
 ## CLI y configuración presentes
 

@@ -31,7 +31,7 @@ Fuente de referencia para la UI, el orquestador de conexión, el motor de diagn�
 | `WPA-TUI-E012` | No internet access | Verificación | warning | Conectado al router pero sin salida a internet | Revisar router/ISP; verificar en Diagnostics |
 | `WPA-TUI-E013` | Captive portal detected | Verificación | info | La red exige autenticación en página web | Abrir la URL del portal en el navegador |
 | `WPA-TUI-E014` | Conflicting network manager | Sistema | warning | NetworkManager/iwd/ConnMan activos gestionan la interfaz | Detener/deshabilitar el gestor en conflicto (confirmación) |
-| `WPA-TUI-E015` | Permission denied | Privilegios | error | Operación mutante sin root | Ejecutar con `sudo wpa-tui` |
+| `WPA-TUI-E015` | Permission denied | Privilegios | error | Operación mutante sin root o arranque sin privilegios | Ejecutar con `sudo wpa-tui` |
 | `WPA-TUI-E016` | Required tool missing | Sistema | error | Falta una herramienta del backend (`iw`, `wpa_cli`, `dhcpcd`, `rfkill`, `ip`, `sv`…) | Instalar el paquete correspondiente (ver `docs/backends.md`) |
 | `WPA-TUI-E017` | Operation timeout | Varias | error | Un comando o etapa superó su timeout | Reintentar; revisar Diagnostics/Logs |
 | `WPA-TUI-E018` | Unsupported security | Autenticación | error | Tipo de seguridad no soportado por wpa-tui o por la herramienta | Configurar la red manualmente o actualizar wpa-tui |
