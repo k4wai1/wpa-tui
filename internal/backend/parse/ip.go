@@ -159,6 +159,8 @@ func ParseIPRoute(input string) ([]backend.Route, error) {
 	var rows []struct {
 		Destination string `json:"dst"`
 		Gateway     string `json:"gateway"`
+		Device      string `json:"dev"`
+		Metric      int    `json:"metric"`
 	}
 	if err := json.Unmarshal([]byte(input), &rows); err == nil {
 		result := make([]backend.Route, 0, len(rows))
@@ -167,7 +169,7 @@ func ParseIPRoute(input string) ([]backend.Route, error) {
 			if destination == "" {
 				destination = "default"
 			}
-			result = append(result, backend.Route{Destination: destination, Gateway: row.Gateway})
+			result = append(result, backend.Route{Destination: destination, Gateway: row.Gateway, Device: row.Device, Metric: row.Metric})
 		}
 		return result, nil
 	}
@@ -199,6 +201,28 @@ func DefaultGateway(routes []backend.Route) string {
 		}
 	}
 	return ""
+}
+
+// DefaultGatewayForInterface returns the lowest-metric default route for the
+// given device. Routes for other interfaces (for example a USB-tethered
+// phone) are ignored so connectivity checks do not piggyback on a different
+// link. Routes without device metadata fall back to matching any default.
+func DefaultGatewayForInterface(routes []backend.Route, device string) string {
+	best := ""
+	bestMetric := 0
+	found := false
+	for _, route := range routes {
+		if route.Destination != "default" && route.Destination != "0.0.0.0/0" && route.Destination != "::/0" {
+			continue
+		}
+		if route.Device != "" && route.Device != device {
+			continue
+		}
+		if !found || route.Metric < bestMetric {
+			best, bestMetric, found = route.Gateway, route.Metric, true
+		}
+	}
+	return best
 }
 
 // ParseResolvConf returns unique nameserver addresses in file order.

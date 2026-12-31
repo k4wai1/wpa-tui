@@ -62,3 +62,24 @@ func TestParseServiceStatus(t *testing.T) {
 		}
 	}
 }
+
+func TestDefaultGatewayForInterfaceIgnoresOtherLinks(t *testing.T) {
+	raw := `[{"dst":"default","gateway":"10.0.0.1","dev":"usb0","metric":100},{"dst":"default","gateway":"192.168.1.1","dev":"wlan0","metric":600}]`
+	routes, err := ParseIPRoute(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := DefaultGatewayForInterface(routes, "wlan0"); got != "192.168.1.1" {
+		t.Fatalf("gateway = %q", got)
+	}
+	if got := DefaultGatewayForInterface(routes, "usb0"); got != "10.0.0.1" {
+		t.Fatalf("gateway = %q", got)
+	}
+	if got := DefaultGatewayForInterface(routes, "missing0"); got != "" {
+		t.Fatalf("gateway for unknown device = %q", got)
+	}
+	// Routes without device metadata keep working for older iproute2 outputs.
+	if got := DefaultGatewayForInterface([]backend.Route{{Destination: "default", Gateway: "192.0.2.1"}}, "wlan0"); got != "192.0.2.1" {
+		t.Fatalf("fallback gateway = %q", got)
+	}
+}

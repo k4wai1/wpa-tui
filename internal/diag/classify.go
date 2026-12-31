@@ -74,7 +74,7 @@ func wifiRelated(lower string) bool {
 // consumes the already-parsed routes so diag stays independent of parser
 // implementation details.
 func ClassifyRoutes(routes []backend.Route) Finding {
-	if defaultGateway(routes) != "" {
+	if defaultGatewayFor(routes, "") != "" {
 		return Finding{}
 	}
 	return Finding{
@@ -83,14 +83,18 @@ func ClassifyRoutes(routes []backend.Route) Finding {
 	}
 }
 
-// defaultGateway returns the gateway of the first default route, if any.
-func defaultGateway(routes []backend.Route) string {
+// defaultGatewayFor returns the default-route gateway for a specific device,
+// or any default route when device is empty. Other interfaces' routes are
+// ignored so a Wi-Fi route is not hidden by an unrelated link (for example a
+// USB-tethered phone).
+func defaultGatewayFor(routes []backend.Route, device string) string {
 	for _, route := range routes {
 		switch route.Destination {
 		case "default", "0.0.0.0/0", "::/0":
-			if route.Gateway != "" {
-				return route.Gateway
+			if route.Gateway == "" || (device != "" && route.Device != "" && route.Device != device) {
+				continue
 			}
+			return route.Gateway
 		}
 	}
 	return ""

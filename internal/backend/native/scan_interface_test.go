@@ -336,3 +336,33 @@ func TestNativeReadOnlyMutationDoesNotExecuteCommands(t *testing.T) {
 		t.Fatalf("read-only operations caused calls=%d locks=%d", len(runner.Calls()), locker.calls)
 	}
 }
+
+func TestNativeStatusGatewayMatchesInterfaceNotOtherLinks(t *testing.T) {
+	runner := &nativeTestRunner{}
+	backendUnderTest, _, _, _ := newNativeTestBackend(t, runner)
+	routes := `[{"dst":"default","gateway":"10.0.0.1","dev":"usb0","metric":100},{"dst":"default","gateway":"192.168.1.1","dev":"wlan0","metric":600}]`
+	runner.handler = func(call nativeRunnerCall) (backend.CommandResult, error) {
+		argv := call.Argv
+		switch {
+		case equalNativeArgv(argv, []string{"wpa_cli", "-p", "/run/wpa_supplicant", "-i", "wlan0", "status"}):
+			return nativeResult("wpa_state=COMPLETED\nssid=Home\n"), nil
+		case len(argv) == 6 && argv[0] == "wpa_cli" && argv[5] == "status":
+			return nativeResult("wpa_state=COMPLETED\nssid=Home\n"), nil
+		case equalNativeArgv(argv, []string{"ip", "-json", "address", "show", "dev", "wlan0"}):
+			return nativeResult(`[{"ifname":"wlan0","addr_info":[{"family":"inet","local":"192.168.1.20","prefixlen":24}]}]`), nil
+		case equalNativeArgv(argv, []string{"ip", "-json", "route", "show", "default"}):
+			return nativeResult(routes), nil
+		case len(argv) == 3 && argv[0] == "ip" && argv[1] == "-json":
+			return nativeResult(routes), nil
+		default:
+			return nativeResult(nativeFixture(t, "resolv.conf.sample")), nil
+		}
+	}
+	state, err := backendUnderTest.Status(context.Background(), "wlan0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state.Gateway != "192.168.1.1" {
+		t.Fatalf("gateway = %q, want the wlan0 route; state=%+v", state.Gateway, state)
+	}
+}

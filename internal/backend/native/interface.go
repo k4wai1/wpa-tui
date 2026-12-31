@@ -147,7 +147,10 @@ func (b *Backend) Status(ctx context.Context, iface string) (backend.ConnectionS
 	if err == nil && routeResult.ExitCode == 0 {
 		routes, parseErr := parse.ParseIPRoute(routeResult.Stdout)
 		if parseErr == nil {
-			state.Gateway = parse.DefaultGateway(routes)
+			state.Gateway = parse.DefaultGatewayForInterface(routes, iface)
+			if state.Gateway == "" {
+				state.Gateway = parse.DefaultGateway(routes)
+			}
 		}
 	}
 	if data, err := os.ReadFile(b.options.ResolvConf); err == nil {

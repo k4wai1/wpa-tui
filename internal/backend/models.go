@@ -148,6 +148,8 @@ const (
 type Route struct {
 	Destination string
 	Gateway     string
+	Device      string
+	Metric      int
 }
 
 type IPv4Config struct {

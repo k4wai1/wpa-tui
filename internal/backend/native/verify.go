@@ -80,7 +80,7 @@ func (b *Backend) verifyDefault(ctx context.Context, options backend.VerifyOptio
 	if endpoint == "" {
 		endpoint = DefaultHTTPURL
 	}
-	status, portal, err := b.httpConnectivity(ctx, endpoint)
+	status, portal, err := b.httpConnectivity(ctx, endpoint, options.Interface)
 	if err != nil {
 		verification.Status = backend.ConnectionNoInternet
 		verification.Message = "The internet connectivity check failed."
@@ -128,7 +128,49 @@ func (b *Backend) gatewayReachable(ctx context.Context, gateway string) bool {
 	return false
 }
 
-func (b *Backend) httpConnectivity(ctx context.Context, endpoint string) (bool, string, error) {
+// interfaceLocalIP returns the first IPv4 address of the wireless interface.
+// The connectivity check is bound to it so a different default route (for
+// example a USB-tethered phone) cannot make the check pass or fail.
+func interfaceLocalIP(iface string) net.IP {
+	info, err := net.InterfaceByName(iface)
+	if err != nil {
+		return nil
+	}
+	addrs, err := info.Addrs()
+	if err != nil {
+		return nil
+	}
+	for _, addr := range addrs {
+		if ipNet, ok := addr.(*net.IPNet); ok && ipNet.IP.To4() != nil {
+			return ipNet.IP
+		}
+	}
+	return nil
+}
+
+// bindLocalAddressTransport returns a transport that dials from ip while keeping
+// hostname resolution so TLS and virtual hosts continue to work.
+func bindLocalAddressTransport(ip net.IP, timeout time.Duration) *http.Transport {
+	base := &net.Dialer{Timeout: timeout, LocalAddr: &net.TCPAddr{IP: ip}}
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+		host, port, err := net.SplitHostPort(addr)
+		if err != nil {
+			return nil, err
+		}
+		if _, err := net.DefaultResolver.LookupHost(ctx, host); err != nil {
+			return nil, err
+		}
+		return base.DialContext(ctx, network, net.JoinHostPort(host, port))
+	}
+	return transport
+}
+
+func (b *Backend) httpConnectivity(ctx context.Context, endpoint string, iface ...string) (bool, string, error) {
+	interfaceName := ""
+	if len(iface) > 0 {
+		interfaceName = iface[0]
+	}
 	parsed, err := url.Parse(endpoint)
 	if err != nil || parsed.Scheme != "http" && parsed.Scheme != "https" || parsed.Host == "" {
 		return false, "", fmt.Errorf("invalid connectivity URL")
@@ -144,6 +186,9 @@ func (b *Backend) httpConnectivity(ctx context.Context, endpoint string) (bool, 
 		return false, "", err
 	}
 	request.Header.Set("User-Agent", "wpa-tui/connectivity-check")
+	if ip := interfaceLocalIP(interfaceName); ip != nil {
+		client.Transport = bindLocalAddressTransport(ip, b.options.VerifyTimeout)
+	}
 	response, err := client.Do(request)
 	if err != nil {
 		return false, "", err
