@@ -54,9 +54,51 @@ func TestParseIWFixture(t *testing.T) {
 }
 
 func TestParseIWToleratesMalformedLines(t *testing.T) {
-	input := "BSS 02:00:00:00:00:01(on wlan0)\n\tfreq:\n\tsignal:\n\tSSID: test\nBSS invalid\n"
+	input := "BSS 02:00:00:00:00:01(on wlan0)\n\tfreq:\n\tsignal:\n\tSSID: test\nBSS 02:00:00:00:00:02(on wlan0)\n\tSSID: second\nBSS invalid\n"
 	if got := ParseIW(input); len(got) != 2 {
 		t.Fatalf("got %d blocks", len(got))
+	}
+}
+
+func TestParseIWIgnoresBSSLoadAsBlockAndClassifiesWPA2Mixed(t *testing.T) {
+	// Real iw output includes "BSS Load:" lines inside a BSS block and WPA+RSN
+	// IEs. "BSS Load:" must not split the block, and WPA-PSK + WPA2-PSK must
+	// classify as WPA2 instead of falling back to WEP.
+	input := `BSS 48:35:2e:47:71:ed(on wlp2s0)
+	capability: ESS Privacy ShortPreamble ShortSlotTime (0x0431)
+	SSID: ALEXANDER.
+	BSS Load:
+		 * station count: 4
+	WPA:	 * Version: 1
+		 * Group cipher: TKIP
+		 * Pairwise ciphers: TKIP
+		 * Authentication suites: PSK
+	RSN:	 * Version: 1
+		 * Group cipher: TKIP
+		 * Pairwise ciphers: CCMP
+		 * Authentication suites: PSK
+	WMM:	 * Parameter version 1
+BSS 02:00:00:00:00:02(on wlp2s0)
+	capability: ESS Privacy (0x0011)
+	SSID: LegacyOnly
+	WPA:	 * Version: 1
+		 * Authentication suites: PSK
+BSS 02:00:00:00:00:03(on wlp2s0)
+	capability: ESS Privacy (0x0011)
+	SSID: WEPOnly
+`
+	got := ParseIW(input)
+	if len(got) != 3 {
+		t.Fatalf("got %d blocks, want 3", len(got))
+	}
+	if got[0].SSID != "ALEXANDER." || got[0].Security != "WPA2" {
+		t.Fatalf("mixed WPA/WPA2 block = %+v", got[0])
+	}
+	if got[1].SSID != "LegacyOnly" || got[1].Security != "WPA" {
+		t.Fatalf("legacy WPA block = %+v", got[1])
+	}
+	if got[2].SSID != "WEPOnly" || got[2].Security != "WEP" {
+		t.Fatalf("WEP block = %+v", got[2])
 	}
 }
 

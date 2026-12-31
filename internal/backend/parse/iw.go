@@ -49,7 +49,7 @@ func ParseIWReader(r io.Reader) ([]backend.BSS, error) {
 	for scanner.Scan() {
 		line := scanner.Text()
 		trimmed := strings.TrimSpace(line)
-		if strings.HasPrefix(trimmed, "BSS ") {
+		if isBSSHeader(trimmed) {
 			flush()
 			fields := strings.Fields(trimmed)
 			current = &backend.BSS{}
@@ -81,11 +81,11 @@ func ParseIWReader(r io.Reader) ([]backend.BSS, error) {
 			current.Privacy = strings.Contains(trimmed, "Privacy")
 			current.WPS = current.WPS || strings.Contains(trimmed, "WPS")
 		case strings.HasPrefix(trimmed, "RSN"):
-			mergeIWRSN(current, trimmed, false)
+			mergeIWRSN(current, trimmed, "RSN")
 		case strings.HasPrefix(trimmed, "WPA:"):
-			mergeIWRSN(current, trimmed, true)
+			mergeIWRSN(current, trimmed, "WPA")
 		case strings.Contains(strings.ToLower(trimmed), "authentication suites"), strings.Contains(strings.ToLower(trimmed), "authentication suite"):
-			mergeIWRSN(current, trimmed, strings.HasPrefix(current.Security, "WPA"))
+			mergeIWRSN(current, trimmed, "")
 		case strings.Contains(trimmed, "WPS"):
 			current.WPS = true
 		}
@@ -94,13 +94,43 @@ func ParseIWReader(r io.Reader) ([]backend.BSS, error) {
 	return result, scanner.Err()
 }
 
-func mergeIWRSN(bss *backend.BSS, line string, legacyWPA bool) {
+// isBSSHeader distinguishes a real BSS block from informational lines such
+// as "BSS Load:" that share the "BSS " prefix but have no BSSID.
+func isBSSHeader(trimmed string) bool {
+	if !strings.HasPrefix(trimmed, "BSS ") {
+		return false
+	}
+	fields := strings.Fields(trimmed)
+	if len(fields) < 2 {
+		return false
+	}
+	bssid, _, _ := strings.Cut(fields[1], "(")
+	if len(bssid) != 17 {
+		return false
+	}
+	colons := 0
+	for _, r := range bssid {
+		switch {
+		case r == ':':
+			colons++
+		case r >= '0' && r <= '9', r >= 'a' && r <= 'f', r >= 'A' && r <= 'F':
+		default:
+			return false
+		}
+	}
+	return colons == 5
+}
+
+func mergeIWRSN(bss *backend.BSS, line, marker string) {
 	// Authentication suites normally appear as "PSK", "SAE", or
 	// "802.1X" in the lines following the IE header. Looking at the whole
 	// block would misclassify pairwise cipher names, so inspect this line and
 	// retain the explicit marker in Security for the following lines.
 	lower := strings.ToLower(line)
 	security := bss.Security
+	if marker != "" {
+		security = addSecurity(security, marker)
+	}
 	if strings.Contains(lower, "sae") {
 		security = addSecurity(security, "SAE")
 	}
@@ -109,12 +139,6 @@ func mergeIWRSN(bss *backend.BSS, line string, legacyWPA bool) {
 	}
 	if strings.Contains(lower, "802.1x") || strings.Contains(lower, "eap") {
 		security = addSecurity(security, "EAP")
-	}
-	if legacyWPA && security == "" {
-		security = "WPA"
-	}
-	if !legacyWPA && security == "" {
-		security = "RSN"
 	}
 	bss.Security = security
 }
@@ -152,9 +176,13 @@ func NormalizeSecurity(markers string, privacy bool) string {
 		return string(backend.SecurityWPA3)
 	case hasEAP:
 		return string(backend.SecurityEnterprise)
-	case hasPSK && hasWPA && hasRSN:
-		return string(backend.SecurityWPA2)
 	case hasPSK && hasRSN:
+		// RSN (WPA2) plus PSK, with or without a legacy WPA IE: report WPA2.
+		return string(backend.SecurityWPA2)
+	case hasPSK && hasWPA:
+		return string(backend.SecurityWPA)
+	case hasWPA && hasRSN:
+		// Both IEs without an explicit suite marker (unusual); prefer RSN.
 		return string(backend.SecurityWPA2)
 	case hasPSK || hasWPA:
 		return string(backend.SecurityWPA)
