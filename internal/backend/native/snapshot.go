@@ -138,7 +138,7 @@ func (b *Backend) restoreSnapshotLocked(ctx context.Context, snapshot backend.Sn
 		rollback()
 		return err
 	}
-	b.reapplyRestoredConfiguration(ctx)
+	b.reapplyRestoredConfiguration(ctx, snapshot.State.SSID)
 	b.addLog("info", "Restored configuration snapshot "+snapshot.ID)
 	return nil
 }
@@ -148,7 +148,7 @@ func (b *Backend) restoreSnapshotLocked(ctx context.Context, snapshot backend.Sn
 // temporary profile and dhcpcd without an address, so a rollback would leave
 // the interface down. Errors are logged but do not fail the restore: the
 // configuration on disk is already consistent and services may be stopped.
-func (b *Backend) reapplyRestoredConfiguration(ctx context.Context) {
+func (b *Backend) reapplyRestoredConfiguration(ctx context.Context, desiredSSID string) {
 	base := []string{"wpa_cli", "-p", b.options.ControlDir}
 	if iface := b.wpaInterface(); iface != "" {
 		base = append(base, "-i", iface)
@@ -157,6 +157,14 @@ func (b *Backend) reapplyRestoredConfiguration(ctx context.Context) {
 	if err != nil || result.ExitCode != 0 || wpaFailed(result.Stdout) {
 		if restartErr := b.services.Control(ctx, "wpa_supplicant", backend.ServiceRestart); restartErr != nil {
 			b.addLog("warn", "Could not reload wpa_supplicant after restore")
+		}
+	}
+	if desiredSSID != "" {
+		list, err := b.run(ctx, appendArgv(base, "list_networks"), b.options.CommandTimeout)
+		if err == nil && list.ExitCode == 0 {
+			if id, found := parse.ParseWPAListNetworks(list.Stdout, desiredSSID); found {
+				_, _ = b.run(ctx, appendArgv(base, "select_network", id), b.options.CommandTimeout)
+			}
 		}
 	}
 	interfaces, err := b.Interfaces(ctx)
