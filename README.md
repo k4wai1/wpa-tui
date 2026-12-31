@@ -36,6 +36,21 @@ Los detalles y decisiones abiertas están en cada `spec.md`; `tasks.md` es la li
 - **Configuración**: parser TOML mínimo propio; no hay dependencia TOML externa.
 - **Sin daemon, sin shell intermedio, sin telemetría y sin escalada interna de privilegios**.
 
+## Instalación en Void Linux
+
+El script [`scripts/install-void.sh`](scripts/install-void.sh) está pensado para ejecutarse desde este repositorio en Void Linux:
+
+```bash
+./scripts/install-void.sh --dry-run   # muestra el plan sin modificar nada
+./scripts/install-void.sh             # pide confirmación y usa sudo/doas como root
+```
+
+- Avisa antes de continuar de que `wpa-tui` usa **`wpa_supplicant`** (con `wpa_cli`, `dhcpcd`, `iw`, `rfkill` e `ip`) y **no** NetworkManager, `iwd` ni ConnMan; mezclarlos puede romper la conectividad o la configuración de red. También avisa si detecta esos servicios instalados/habilitados.
+- Comprueba las herramientas/dependencias antes de empezar, valida los paquetes que falten con `xbps-install -Sn` y los instala como root con `xbps-install -Sy` (`wpa_supplicant`, `dhcpcd`, `iw`, `iproute2`, `util-linux`, `runit`, `inetutils-hostname` y `go` si falta).
+- Tras comprobar que las dependencias están presentes, compila el binario más reciente del checkout (`CGO_ENABLED=0`, con versión/commit/fecha) y lo instala en `/usr/local/bin/wpa-tui` (prefijo configurable con `--prefix` o `WPA_TUI_PREFIX`).
+- No reescribe perfiles Wi-Fi ni enlaza servicios automáticamente; si faltan, recuerda cómo habilitar `wpa_supplicant` y `dhcpcd`. Aun así, conviene respaldar `/etc/wpa_supplicant`, `/etc/dhcpcd.conf` y `/etc/resolv.conf` antes de probar.
+- Opciones: `--yes`, `--dry-run`, `--prefix DIR`, `--help`.
+
 ## Compilación y verificación
 
 Los comandos siguientes son la referencia de trabajo; no se afirma que pasen hasta que el coordinador valide el estado final:
