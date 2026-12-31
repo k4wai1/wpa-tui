@@ -4,8 +4,10 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/k4wai1/wpa-tui/internal/backend"
+	"github.com/k4wai1/wpa-tui/internal/backend/parse"
 )
 
 // OperationLocker exposes the backend's exclusive operation locker so startup
@@ -136,6 +138,67 @@ func (b *Backend) restoreSnapshotLocked(ctx context.Context, snapshot backend.Sn
 		rollback()
 		return err
 	}
+	b.reapplyRestoredConfiguration(ctx)
 	b.addLog("info", "Restored configuration snapshot "+snapshot.ID)
 	return nil
+}
+
+// reapplyRestoredConfiguration asks wpa_supplicant and dhcpcd to reload the
+// restored files. Restoring bytes alone leaves wpa_cli holding the failed
+// temporary profile and dhcpcd without an address, so a rollback would leave
+// the interface down. Errors are logged but do not fail the restore: the
+// configuration on disk is already consistent and services may be stopped.
+func (b *Backend) reapplyRestoredConfiguration(ctx context.Context) {
+	base := []string{"wpa_cli", "-p", b.options.ControlDir}
+	if iface := b.wpaInterface(); iface != "" {
+		base = append(base, "-i", iface)
+	}
+	result, err := b.run(ctx, appendArgv(base, "reconfigure"), b.options.CommandTimeout)
+	if err != nil || result.ExitCode != 0 || wpaFailed(result.Stdout) {
+		if restartErr := b.services.Control(ctx, "wpa_supplicant", backend.ServiceRestart); restartErr != nil {
+			b.addLog("warn", "Could not reload wpa_supplicant after restore")
+		}
+	}
+	interfaces, err := b.Interfaces(ctx)
+	if err != nil {
+		return
+	}
+	for _, info := range interfaces {
+		b.waitForAssociationAfterRestore(ctx, info.Name)
+		if result, err := b.run(ctx, []string{"dhcpcd", "-n", info.Name}, b.options.DHCPTimeout); err != nil || result.ExitCode != 0 {
+			b.addLog("warn", "Could not renew DHCP after restore for "+info.Name)
+			continue
+		}
+		if err := b.waitForAddress(ctx, info.Name); err != nil {
+			b.addLog("warn", "Interface did not regain an address after restore: "+info.Name)
+		}
+	}
+}
+
+// waitForAssociationAfterRestore waits briefly for wpa_supplicant to
+// re-associate with the restored profile before renewing DHCP. Without this
+// wait, dhcpcd -n runs while the link is still reassociating and the
+// interface ends up associated without an address.
+func (b *Backend) waitForAssociationAfterRestore(ctx context.Context, iface string) {
+	timeout := b.options.AuthTimeout
+	if timeout <= 0 {
+		timeout = 20 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	for {
+		result, err := b.run(ctx, []string{"iw", "dev", iface, "link"}, b.options.CommandTimeout)
+		if err == nil && result.ExitCode == 0 {
+			if _, _, _, connected := parse.ParseIWLink(result.Stdout); connected {
+				return
+			}
+		}
+		timer := time.NewTimer(200 * time.Millisecond)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return
+		case <-timer.C:
+		}
+	}
 }

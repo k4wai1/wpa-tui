@@ -360,7 +360,7 @@ func (b *Backend) PreviewProfile(ctx context.Context, profile backend.Profile) (
 func (b *Backend) applyWPAConfiguration(ctx context.Context) error {
 	// Omitting -i lets wpa_cli use its default control interface. Connection
 	// operations use the explicit interface-specific form instead.
-	base := []string{"wpa_cli", "-p", b.options.ControlDir}
+	base := []string{"wpa_cli", "-p", b.options.ControlDir, "-i", b.wpaInterface()}
 	result, runErr := b.run(ctx, appendArgv(base, "reconfigure"), b.options.CommandTimeout)
 	if runErr == nil && result.ExitCode == 0 {
 		return nil
@@ -707,4 +707,21 @@ func hmacSHA1(key, data []byte) []byte {
 	h := hmac.New(sha1.New, key)
 	_, _ = h.Write(data)
 	return h.Sum(nil)
+}
+
+// wpaInterface returns the wireless interface used for global wpa_cli
+// operations. Without -i wpa_cli fails when the control directory contains
+// a per-interface socket (for example wlp2s0). Empty falls back to the old
+// behaviour on hosts with a single global socket.
+func (b *Backend) wpaInterface() string {
+	entries, err := os.ReadDir(b.options.ControlDir)
+	if err != nil {
+		return ""
+	}
+	for _, entry := range entries {
+		if entry.Type()&os.ModeSocket != 0 {
+			return entry.Name()
+		}
+	}
+	return ""
 }
