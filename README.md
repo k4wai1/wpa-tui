@@ -41,13 +41,13 @@ Los detalles y decisiones abiertas están en cada `spec.md`; `tasks.md` es la li
 Instalación rápida con un solo comando (no requiere clonar el repositorio ni tener Go):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/k4wai1/wpa-tui/main/scripts/install-void.sh | sh
+curl -fsSL https://github.com/k4wai1/wpa-tui/releases/latest/download/install-void.sh | sh
 ```
 
 Para ver el plan sin modificar nada:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/k4wai1/wpa-tui/main/scripts/install-void.sh | sh -s -- --dry-run
+curl -fsSL https://github.com/k4wai1/wpa-tui/releases/latest/download/install-void.sh | sh -s -- --dry-run
 ```
 
 También funciona desde un checkout local (en ese caso compila el código del checkout):

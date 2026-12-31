@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installer for wpa-tui on Void Linux.
 # Works from a repository checkout or piped directly from GitHub:
-#   curl -fsSL https://raw.githubusercontent.com/k4wai1/wpa-tui/main/scripts/install-void.sh | sh
+#   curl -fsSL https://github.com/k4wai1/wpa-tui/releases/latest/download/install-void.sh | sh
 # It checks/installs missing packages with xbps, then downloads the latest
 # release binary (or builds from source when run inside a checkout).
 set -eu
@@ -26,8 +26,8 @@ Usage: install-void.sh [options]
 
 Works both from a repository checkout and piped from GitHub:
 
-  curl -fsSL https://raw.githubusercontent.com/k4wai1/wpa-tui/main/scripts/install-void.sh | sh
-  curl -fsSL https://raw.githubusercontent.com/k4wai1/wpa-tui/main/scripts/install-void.sh | sh -s -- --dry-run
+  curl -fsSL https://github.com/k4wai1/wpa-tui/releases/latest/download/install-void.sh | sh
+  curl -fsSL https://github.com/k4wai1/wpa-tui/releases/latest/download/install-void.sh | sh -s -- --dry-run
 
 Options:
   -y, --yes          Do not ask for confirmation.
