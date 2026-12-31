@@ -67,6 +67,7 @@ Timeouts por defecto: preflight 5 s, prepare 10 s, authenticate 20 s, address 15
 - Antes de instalar: copia a temporal en el mismo directorio, validación con `wpa_supplicant -t -c <tmp>` y backup bajo `/var/lib/wpa-tui/backups/<parent>-<base>/<timestamp>` (por ejemplo, `wpa_supplicant-wpa_supplicant.conf`), con retención de cinco copias.
 - Permisos: `0600`, propietario `root:root`. Aplicación: `wpa_cli reconfigure`; si falla, reinicio controlado del servicio.
 - Seguridades: `key_mgmt NONE` (abierta), `NONE` + `wep_key0`/`wep_tx_keyidx 0` (WEP), `WPA-PSK` (WPA/WPA2), `SAE` (WPA3), `WPA-PSK SAE` (WPA2/WPA3 mixta), `WPA-EAP` (Enterprise: PEAP/TTLS/TLS). PSK de 64 hex o derivada internamente con PBKDF2-HMAC-SHA1 en `deriveWPAPSK`; `wpa_passphrase` no forma parte del flujo actual.
+- Perfiles externos: si un bloque `network={...}` no declara `key_mgmt` pero contiene `psk`, se infiere WPA-PSK (WPA2 salvo `proto=WPA` explícito); `proto=RSN` implica WPA2 y `proto=WPA` sin RSN implica WPA. Solo se clasifica WEP cuando hay `wep_key0` (o `Privacy` sin IEs WPA/RSN en el escaneo), y Open cuando no hay credenciales ni `key_mgmt` distinto de `NONE`. En el parser `iw`, un bloque RSN sin la línea `Authentication suites` (por ejemplo truncado) se clasifica como WPA2, nunca como WEP.
 
 ### 4.2 `dhcpcd.conf`
 

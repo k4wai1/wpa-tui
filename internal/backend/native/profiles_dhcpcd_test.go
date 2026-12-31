@@ -62,6 +62,33 @@ func TestRenderWPAManagedSecurityRoundTripAndForeignBytes(t *testing.T) {
 	}
 }
 
+func TestProfileFromWPABlockInfersExternalSecurity(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+		want backend.Security
+	}{
+		{name: "psk without key_mgmt defaults to WPA2", body: "ssid=\"Diaz\"\n    psk=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", want: backend.SecurityWPA2},
+		{name: "legacy proto WPA", body: "ssid=\"Old\"\n    proto=WPA\n    psk=\"password123\"", want: backend.SecurityWPA},
+		{name: "explicit key_mgmt WPA-PSK RSN", body: "ssid=\"Managed\"\n    key_mgmt=WPA-PSK\n    proto=RSN\n    psk=\"password123\"", want: backend.SecurityWPA2},
+		{name: "WEP key with key_mgmt NONE", body: "ssid=\"Wep\"\n    key_mgmt=NONE\n    wep_key0=\"abcde\"", want: backend.SecurityWEP},
+		{name: "open key_mgmt NONE", body: "ssid=\"Open\"\n    key_mgmt=NONE", want: backend.SecurityOpen},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			config := []byte("network={\n    " + test.body + "\n}\n")
+			blocks := parseWPABlocks(config)
+			if len(blocks) != 1 {
+				t.Fatalf("blocks = %d", len(blocks))
+			}
+			profile := profileFromWPABlock(blocks[0])
+			if profile.Security != test.want {
+				t.Fatalf("security = %q, want %q", profile.Security, test.want)
+			}
+		})
+	}
+}
+
 func TestNativeSaveProfileAtomicMetadataPreviewAndRollback(t *testing.T) {
 	ctx := context.Background()
 	const secret = "SI_SECRET_PROFILE_U9K4V2XN"

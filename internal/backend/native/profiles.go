@@ -457,15 +457,23 @@ func profileFromWPABlock(block wpaBlock) backend.Profile {
 	profile.Autoconnect = !profile.Disabled
 	profile.Priority, _ = strconv.Atoi(values["priority"])
 	keyManagement := strings.ToUpper(values["key_mgmt"])
+	protocols := strings.ToUpper(values["proto"])
+	hasRSNProto := strings.Contains(protocols, "RSN") || strings.Contains(protocols, "WPA2")
+	hasLegacyWPAProto := strings.Contains(protocols, "WPA") && !hasRSNProto
+	// wpa_supplicant defaults key_mgmt to WPA-PSK when psk is present, so
+	// external blocks that omit key_mgmt (common in hand-written configs)
+	// must not be reported as Open. Likewise, proto=RSN means WPA2 and a bare
+	// WPA proto means WPA.
+	hasPSK := strings.Contains(keyManagement, "PSK") || keyManagement == "" && values["psk"] != ""
 	switch {
-	case strings.Contains(keyManagement, "SAE") && strings.Contains(keyManagement, "PSK"):
+	case strings.Contains(keyManagement, "SAE") && (strings.Contains(keyManagement, "PSK") || keyManagement == "" && values["psk"] != ""):
 		profile.Security = backend.SecurityMixed
 	case strings.Contains(keyManagement, "SAE"):
 		profile.Security = backend.SecurityWPA3
 	case strings.Contains(keyManagement, "EAP"):
 		profile.Security = backend.SecurityEnterprise
-	case strings.Contains(keyManagement, "PSK"):
-		if strings.ToUpper(values["proto"]) == "WPA" {
+	case hasPSK:
+		if hasLegacyWPAProto {
 			profile.Security = backend.SecurityWPA
 		} else {
 			profile.Security = backend.SecurityWPA2

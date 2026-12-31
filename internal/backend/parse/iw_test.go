@@ -60,6 +60,20 @@ func TestParseIWToleratesMalformedLines(t *testing.T) {
 	}
 }
 
+func TestParseIWTruncatedRSNIsWPA2NotWEP(t *testing.T) {
+	// A block cut off before "Authentication suites" still advertises RSN
+	// with Privacy; it must not fall back to WEP.
+	input := `BSS 02:00:00:00:00:10(on wlan0)
+	capability: ESS Privacy ShortSlotTime (0x0411)
+	SSID: Truncated
+	RSN:	 * Version: 1
+`
+	got := ParseIW(input)
+	if len(got) != 1 || got[0].Security != "WPA2" {
+		t.Fatalf("truncated RSN = %+v", got)
+	}
+}
+
 func TestParseIWIgnoresBSSLoadAsBlockAndClassifiesWPA2Mixed(t *testing.T) {
 	// Real iw output includes "BSS Load:" lines inside a BSS block and WPA+RSN
 	// IEs. "BSS Load:" must not split the block, and WPA-PSK + WPA2-PSK must

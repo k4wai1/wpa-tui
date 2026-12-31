@@ -37,7 +37,7 @@ Descubrir y presentar las redes Wi-Fi disponibles de forma precisa, comprensible
 
 ## Requisitos funcionales
 
-- **FR-001**: La pantalla **Networks** lista las redes detectadas con: SSID (o `(hidden)` si está vacío), seguridad normalizada (`Open`, `WEP`, `WPA`, `WPA2`, `WPA3`, `WPA2/WPA3`, `Enterprise`), señal en dBm y como porcentaje/barras, banda (`2.4 GHz`, `5 GHz`, `6 GHz`), canal, marca `saved` si existe perfil y marca `connected` si es la red activa.
+- **FR-001**: La pantalla **Networks** lista las redes detectadas con: SSID (o `(hidden)` si está vacío), seguridad normalizada (`Open`, `WEP`, `WPA`, `WPA2`, `WPA3`, `WPA2/WPA3`, `Enterprise`), señal en dBm y como porcentaje/barras, banda (`2.4 GHz`, `5 GHz`, `6 GHz`), canal, marca `saved` si existe perfil y marca `connected` si es la red activa. La clasificación solo asigna `WEP` si hay `Privacy` sin ningún IE WPA/RSN; un bloque con `RSN` (aunque falte `Authentication suites`) es `WPA2`, y `WPA` sin RSN es `WPA`.
 - **FR-002**: Las redes se agrupan por SSID mostrando la BSSID con mejor señal; la vista de detalle de una red permite ver todas las BSSID/bandas detectadas para ese SSID.
 - **FR-003**: El orden por defecto es: red conectada primero, luego redes guardadas, luego por señal descendente; `s` cicla el criterio de orden (señal, nombre, seguridad) y la elección se recuerda durante la sesión.
 - **FR-004**: El escaneo se obtiene a través del backend (nativo: `iw dev <iface> scan` como fuente principal y `wpa_cli scan_results` como alternativa si el control interface está disponible); la UI no invoca comandos.

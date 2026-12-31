@@ -181,10 +181,13 @@ func NormalizeSecurity(markers string, privacy bool) string {
 		return string(backend.SecurityWPA2)
 	case hasPSK && hasWPA:
 		return string(backend.SecurityWPA)
-	case hasWPA && hasRSN:
-		// Both IEs without an explicit suite marker (unusual); prefer RSN.
+	case hasRSN:
+		// RSN without a parsed authentication suite (for example a truncated
+		// block or an unusual cipher) is still WPA2, never WEP.
 		return string(backend.SecurityWPA2)
-	case hasPSK || hasWPA:
+	case hasWPA:
+		return string(backend.SecurityWPA)
+	case hasPSK:
 		return string(backend.SecurityWPA)
 	case privacy:
 		return string(backend.SecurityWEP)
