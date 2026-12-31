@@ -199,6 +199,9 @@ func profileForRequest(request backend.ConnectRequest) (backend.Profile, backend
 		credentials.PrivateKeySecret = profile.PrivateKeySecret
 	}
 	profile.Security = credentials.Security
+	if request.Hidden {
+		profile.Hidden = true
+	}
 	if profile.ID == "" {
 		profile.ID = profileIDFromSSID(profile.SSID)
 	}

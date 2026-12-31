@@ -316,3 +316,25 @@ func batchCommands(t *testing.T, cmd tea.Cmd) []tea.Cmd {
 	}
 	return []tea.Cmd(batch)
 }
+
+func TestHiddenConnectOverlayDoesNotBorrowScanPlaceholder(t *testing.T) {
+	b := fake.New()
+	model := NewModel(b)
+	screen, ok := model.Screens[SectionNetworks].(*screens.NetworksModel)
+	if !ok {
+		t.Fatal("missing networks screen")
+	}
+	screen.Networks = []backend.Network{{SSID: "(hidden)", RawSSID: "", Security: "Open"}}
+	updated, _ := model.Update(screens.ConnectMsg{Hidden: true})
+	model = updated.(Model)
+	overlay, ok := model.Overlay.(*screens.ConnectModel)
+	if !ok {
+		t.Fatalf("overlay has type %T", model.Overlay)
+	}
+	if got := overlay.CredForm.Value("ssid"); got != "" {
+		t.Fatalf("hidden form SSID was prefilled with %q", got)
+	}
+	if overlay.CredForm.Value("security") != string(backend.SecurityWPA2) {
+		t.Fatalf("hidden form security = %q, want WPA2", overlay.CredForm.Value("security"))
+	}
+}

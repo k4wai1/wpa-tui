@@ -484,6 +484,7 @@ func (m *ConnectModel) connectRequest() (backend.ConnectRequest, bool) {
 		Network:     network,
 		Credentials: credentials,
 		SaveProfile: m.SaveProfile,
+		Hidden:      m.Hidden,
 	}
 
 	m.Network = network

@@ -15,11 +15,17 @@ import (
 // advanced profile form; the root owns execution and system-mutation policy.
 func (m *Model) openConnectOverlay(msg screens.ConnectMsg, profile *backend.Profile) {
 	network := backend.Network{SSID: msg.SSID, RawSSID: msg.SSID, Security: msg.Security, InRange: !msg.Hidden}
-	if screen, ok := m.Screens[SectionNetworks].(*screens.NetworksModel); ok {
-		for _, candidate := range screen.Networks {
-			if candidate.RawSSID == msg.SSID || candidate.SSID == msg.SSID {
-				network = candidate
-				break
+	// Hidden-network entry starts with an empty SSID. Never match it against
+	// the scan list: a hidden BSS has RawSSID "" and SSID "(hidden)", which
+	// would seed the form with the placeholder and produce an SSID like
+	// "(hidden)<name>".
+	if !msg.Hidden {
+		if screen, ok := m.Screens[SectionNetworks].(*screens.NetworksModel); ok {
+			for _, candidate := range screen.Networks {
+				if candidate.RawSSID == msg.SSID || candidate.SSID == msg.SSID {
+					network = candidate
+					break
+				}
 			}
 		}
 	}

@@ -396,3 +396,24 @@ func TestNativeVerificationURLSanitizationWithoutNetwork(t *testing.T) {
 		t.Fatalf("portal leaked credentials or fragment: %q", portal)
 	}
 }
+
+func TestProfileForRequestPropagatesHiddenWithoutProfile(t *testing.T) {
+	request := backend.ConnectRequest{
+		Network: backend.Network{SSID: "HiddenNet", Security: string(backend.SecurityWPA2)},
+		Credentials: backend.Credentials{
+			Security: backend.SecurityWPA2,
+			Secret:   backend.NewSecret("valid-password"),
+		},
+		Hidden: true,
+	}
+	profile, credentials, err := profileForRequest(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !profile.Hidden {
+		t.Fatal("hidden flag was not propagated to the temporary profile")
+	}
+	if profile.ID != ProfileIDFromSSID("HiddenNet") || !credentials.Secret.Set() {
+		t.Fatalf("unexpected profile=%+v credentials=%+v", profile, credentials)
+	}
+}

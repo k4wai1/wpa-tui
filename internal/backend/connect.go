@@ -30,6 +30,7 @@ type ConnectRequest struct {
 	Profile        *Profile
 	Credentials    Credentials
 	SaveProfile    bool
+	Hidden         bool
 	AutoRepair     string
 	VerifyInternet bool
 	DNSHost        string
