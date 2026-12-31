@@ -745,6 +745,18 @@ func (m *ConnectModel) renderResult(s ui.Styles, width, height int) string {
 
 	b.WriteString(style.Render(fmt.Sprintf("%s %s", icon, title)) + "\n\n")
 
+	if m.Result.Err != nil {
+		appErr := backend.Normalize(m.Result.Err)
+		b.WriteString(s.Error.Render(appErr.Title) + "\n")
+		if appErr.Cause != "" {
+			b.WriteString(s.Body.Render(appErr.Cause) + "\n")
+		}
+		if appErr.Action != "" {
+			b.WriteString(s.Muted.Render("Next: "+appErr.Action) + "\n")
+		}
+		b.WriteString("\n")
+	}
+
 	// Verification details
 	v := m.Result.Verification
 	if v.Message != "" {

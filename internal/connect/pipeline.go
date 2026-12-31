@@ -543,7 +543,11 @@ func (e *execution) finishStage(index int, status backend.StageStatus, message, 
 
 func (e *execution) fail(ctx context.Context, result backend.ConnectResult, index int, err error) backend.ConnectResult {
 	normalized := e.normalizeError(e.request, Stage(e.stages[index].Name), err)
-	e.finishStage(index, backend.StageFailed, normalizedTitle(normalized), errorDetail(normalized), nil, normalized)
+	failureMessage := normalizedTitle(normalized)
+	if title, cause := normalizedTitle(normalized), normalizedCause(normalized); cause != "" {
+		failureMessage = title + ": " + cause
+	}
+	e.finishStage(index, backend.StageFailed, failureMessage, errorDetail(normalized), nil, normalized)
 	result.Success = false
 	result.Status = backend.ConnectionDisconnected
 	if e.verification.Status != "" {
@@ -569,6 +573,14 @@ func (e *execution) fail(ctx context.Context, result backend.ConnectResult, inde
 	result.Stages = cloneStages(e.stages)
 	e.emit(ProgressEvent{Type: EventDone, Stage: Stage(e.stages[index].Name), Message: normalizedTitle(result.Err), Err: result.Err, Result: &result})
 	return e.safeResult(result)
+}
+
+func normalizedCause(err error) string {
+	var appErr *backend.Error
+	if errors.As(err, &appErr) {
+		return appErr.Cause
+	}
+	return ""
 }
 
 func normalizedTitle(err error) string {
